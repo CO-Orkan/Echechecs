@@ -216,20 +216,20 @@ $('r-son').onchange = e => { reglages.son = e.target.checked; sauverReglages(); 
 $('r-connexion').onclick = async () => { if (lichess.jeton) { await lichess.deconnecter(); afficherReglages(); } else connexion(); };
 $('r-exporter').onclick = () => {
   const {prenom, elo, son, chesscom, niveau} = reglages, a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({application: 'echec-et-libre', version: 1, reglages: {prenom, elo, son, chesscom, niveau}, parties, exos})], {type: 'application/json'}));
-  a.download = `echec-et-libre-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({application: 'gambit', version: 1, reglages: {prenom, elo, son, chesscom, niveau}, parties, exos})], {type: 'application/json'}));
+  a.download = `gambit-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };
 $('r-importer').onclick = () => $('r-fichier').click();
 $('r-fichier').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
-    const d = JSON.parse(await f.text()); if (d.application !== 'echec-et-libre' || !Array.isArray(d.parties) || !Array.isArray(d.exos)) throw 0;
+    const d = JSON.parse(await f.text()); if (!['gambit', 'echec-et-libre'].includes(d.application) || !Array.isArray(d.parties) || !Array.isArray(d.exos)) throw 0;
     const p = d.parties.filter(p => Array.isArray(p.coups) && 'wb'.includes(p.moi) && !parties.some(q => q.id === p.id && (q.analyse || !p.analyse)));
     parties = parties.filter(q => !p.some(x => x.id === q.id)).concat(p); sauverParties();
     for (const x of d.exos) { const k = exos.findIndex(y => y.id === x.id); if (k < 0) exos.push(x); else if (x.quand > exos[k].quand) exos[k] = x; } sauverExos();
     if (!reglages.prenom) reglages.prenom = String(d.reglages?.prenom || ''); if ((d.reglages?.niveau?.n || 0) > reglages.niveau.n) reglages.niveau = d.reglages.niveau; sauverReglages(); afficherReglages();
     informer('Copie ouverte', `${p.length} partie${p.length > 1 ? 's' : ''} récupérée${p.length > 1 ? 's' : ''}. Rien n'a été effacé ici.`);
-  } catch { informer('Fichier non reconnu', "Ce fichier n'est pas une copie d'Échec et Libre."); }
+  } catch { informer('Fichier non reconnu', "Ce fichier n'est pas une copie de Gambit."); }
 };
 
 /* ---------- Démarrage ---------- */

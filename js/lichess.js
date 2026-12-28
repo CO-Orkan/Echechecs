@@ -17,7 +17,7 @@ const lichess = {
     const secret = b64(crypto.getRandomValues(new Uint8Array(48))), etat = b64(crypto.getRandomValues(new Uint8Array(16)));
     noter(`Départ vers Lichess, clé gardée : ${stock.ecrire('oauth', {secret, etat, apres}) ? 'oui' : 'NON'}`);
     const defi = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)));
-    location.href = LICHESS + '/oauth?' + new URLSearchParams({response_type: 'code', client_id: 'echec-et-libre', redirect_uri: this.retour(), code_challenge_method: 'S256', code_challenge: defi, scope: 'board:play challenge:read challenge:write follow:read follow:write', state: etat});
+    location.href = LICHESS + '/oauth?' + new URLSearchParams({response_type: 'code', client_id: 'gambit', redirect_uri: this.retour(), code_challenge_method: 'S256', code_challenge: defi, scope: 'board:play challenge:read challenge:write follow:read follow:write', state: etat});
   },
   retour: () => location.origin + location.pathname,
   /* Au retour de Lichess. Rend true si on vient de se connecter. */
@@ -28,7 +28,7 @@ const lichess = {
     if (q.has('error') && q.get('error') !== 'access_denied') throw new Error(q.get('error_description') || q.get('error'));
     if (!q.has('code') || !o || q.get('state') !== o.etat) return false;
     const ancien = this.jeton; this.jeton = null; let r;
-    try { r = await (await this.appel('/api/token', {corps: {grant_type: 'authorization_code', code: q.get('code'), code_verifier: o.secret, redirect_uri: this.retour(), client_id: 'echec-et-libre'}})).json(); } catch (e) { this.jeton = ancien; throw e; }
+    try { r = await (await this.appel('/api/token', {corps: {grant_type: 'authorization_code', code: q.get('code'), code_verifier: o.secret, redirect_uri: this.retour(), client_id: 'gambit'}})).json(); } catch (e) { this.jeton = ancien; throw e; }
     if (ancien) this.appel('/api/token', {method: 'DELETE', headers: {Authorization: 'Bearer ' + ancien}}).catch(() => {});
     this.jeton = r.access_token; stock.ecrire('jeton', this.jeton);
     /* La connexion est acquise : si le profil tarde, on le redemandera plus tard. */

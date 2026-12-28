@@ -1,4 +1,6 @@
-# Échec et Libre
+<img src="icones/logo.svg" width="120" alt="">
+
+# Gambit
 
 Jouer aux échecs et comprendre ses parties, en français, gratuitement et sans publicité. Sur PC et sur Android.
 

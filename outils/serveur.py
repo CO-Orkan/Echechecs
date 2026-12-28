@@ -21,6 +21,6 @@ try: s = S(("127.0.0.1", PORT), functools.partial(H, directory=str(pathlib.Path(
 except OSError: s = None  # déjà lancé : on ouvre juste la fenêtre
 if "--sans-fenetre" not in sys.argv: ouvrir()
 if s:
-    print("Échec et Libre est ouvert. Ferme cette fenêtre noire quand tu as fini de jouer.")
+    print("Gambit est ouvert. Ferme cette fenêtre noire quand tu as fini de jouer.")
     try: s.serve_forever()
     except KeyboardInterrupt: pass

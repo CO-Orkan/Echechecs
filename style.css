@@ -167,3 +167,4 @@ summary{cursor:pointer;font-weight:650;min-height:48px;display:flex;align-items:
 .ap-c{background:conic-gradient(#8399ae 25%,#e6ecf1 0 50%,#8399ae 0 75%,#e6ecf1 0) 0 0/38px 38px}
 @media(max-width:480px){header{gap:0}.marque{font-size:1.02rem}.discret{font-size:.82rem;padding:.3rem .35rem}.themes{grid-auto-flow:row}.themes .options{grid-auto-flow:row}.ami{grid-template-columns:4.6rem 1fr auto}}
 @media(max-width:380px){.marque span{display:none}}
+.marque img{border-radius:9px}
