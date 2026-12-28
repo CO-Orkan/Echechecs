@@ -35,8 +35,10 @@
       <button class="grand" id="b-ordi"><img src="pieces/bN.svg" alt=""><span><b>Contre l'ordinateur</b><small id="s-ordi"></small></span></button>
       <button class="grand" data-aller="mes-parties"><img src="pieces/bR.svg" alt=""><span><b>Mes parties</b><small>Les revoir et les comprendre</small></span></button>
       <button class="grand" data-aller="exercices"><img src="pieces/wB.svg" alt=""><span><b>Rejouer mes erreurs</b><small id="s-exos"></small></span></button>
+      <button class="grand" data-aller="probleme"><img src="pieces/wQ.svg" alt=""><span><b>Problème du jour</b><small id="s-pb"></small></span></button>
     </div>
     <div class="niveau-chiffres elo" id="mon-elo" hidden><div><strong id="elo-n"></strong><span id="elo-t"></span></div><svg id="progression" viewBox="0 0 220 60" aria-hidden="true"></svg></div>
+    <p id="a-progres" hidden><span id="t-semaine"></span> <button class="lien" data-aller="progres">Voir mes progrès</button></p>
   </section>
   <section class="derniere">
     <div class="cadre"><div id="p-accueil" class="plateau"></div></div>
@@ -47,21 +49,22 @@
 <main id="partie" class="ecran" hidden>
   <h1 class="invisible">Partie en cours</h1>
   <div class="joueur adv"><img alt=""><div><b id="adv-nom"></b><span id="adv-info"></span><p class="prises" id="adv-prises"></p></div><time id="h-adv"></time></div>
-  <div class="cadre jeu"><div id="p-partie" class="plateau"></div></div>
+  <div class="cadre jeu"><div id="p-partie" class="plateau"></div><div id="emote-adv" class="emote" hidden></div><div id="emote-moi" class="emote" hidden></div><p id="emote-dit" class="invisible" aria-live="polite"></p></div>
   <div class="joueur moi"><img alt=""><div><b id="moi-nom"></b><span id="moi-info" class="elo"></span><p class="prises" id="moi-prises"></p></div><time id="h-moi"></time></div>
-  <div class="feuille"><p id="etat" aria-live="polite"></p><div id="offre" hidden><button id="offre-oui" class="principal">Accepter</button><button id="offre-non">Refuser</button></div><div class="histo"><ol id="coups"></ol><button id="j-prec" aria-label="Revoir le coup précédent">◀</button><button id="j-suiv" aria-label="Coup suivant">▶</button></div></div>
-  <div class="actions"><button id="nulle"></button><button id="abandon">Abandonner</button></div>
+  <div class="feuille"><p id="etat" aria-live="polite"></p><div id="offre" hidden><button id="offre-oui" class="principal">Accepter</button><button id="offre-non">Refuser</button></div><div id="valider" hidden><button id="v-oui" class="principal">Valider mon coup</button><button id="v-non">Annuler</button></div><div class="histo"><ol id="coups"></ol><button id="j-prec" aria-label="Revoir le coup précédent">◀</button><button id="j-suiv" aria-label="Coup suivant">▶</button></div></div>
+  <div class="actions"><button id="nulle"></button><button id="abandon">Abandonner</button><button id="b-emote" aria-label="Envoyer une émote" aria-expanded="false" aria-controls="palette"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12h-9l-5 4v-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.7 10.8q3.3 3 6.6 0M9.3 7.6v.9M14.7 7.6v.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <div id="palette" hidden><div id="p-emotes"></div><label class="bascule"><input type="checkbox" id="r-emotes"><i></i>Voir celles de l'adversaire</label></div></div>
 </main>
 
 <main id="mes-parties" class="ecran etroit" hidden>
   <h1>Mes parties</h1>
-  <div class="import"><button class="principal" id="b-chesscom">Récupérer mes parties Chess.com</button><button id="b-pgn">Coller une partie</button></div>
+  <div class="import"><button class="principal" id="b-chesscom">Récupérer mes parties Chess.com</button><button id="b-pgn">Coller une partie</button><button data-aller="progres">Mes progrès</button></div>
   <p id="etat-import" aria-live="polite"></p>
   <div id="liste"></div>
 </main>
 
 <main id="bilan" class="ecran" hidden>
-  <div class="b-titre"><h1 id="b-h1"></h1><p><span id="b-sous"></span> <span id="b-elo" class="elo gain"></span></p></div>
+  <div class="b-titre"><h1 id="b-h1"></h1><p><span id="b-sous"></span> <span id="b-elo" class="elo gain"></span></p><p id="b-ouv" class="ouv"></p></div>
   <div class="b-plateau">
     <div class="cadre"><div id="p-bilan" class="plateau"></div></div>
     <div class="navig"><button id="debut" aria-label="Début de la partie">⏮</button><button id="prec" aria-label="Coup précédent">◀</button><button id="suiv" aria-label="Coup suivant">▶</button><button id="fin" aria-label="Fin de la partie">⏭</button></div>
@@ -73,7 +76,7 @@
       <h2 class="petit">Qui avait l'avantage&nbsp;?</h2><svg id="courbe" viewBox="0 0 600 150" role="img" aria-label="Courbe de l'avantage au fil des coups"></svg>
       <p class="precision" id="precision"></p>
     </div>
-    <div class="b-actions"><button id="approfondir">Analyser plus en détail</button><button id="supprimer">Supprimer la partie</button></div>
+    <div class="b-actions"><button id="b-rejouer"></button><button id="approfondir">Analyser plus en détail</button><button id="supprimer">Supprimer la partie</button></div>
   </div>
 </main>
 
@@ -84,6 +87,21 @@
     <div class="commentaire" aria-live="polite"><h2 id="x-titre"></h2><p id="x-texte"></p></div>
     <div class="b-actions"><button id="x-solution">Voir la solution</button><button id="x-suite" class="principal">Suivant</button></div>
   </div>
+</main>
+
+<main id="probleme" class="ecran" hidden>
+  <div class="b-titre"><h1>Le problème du jour</h1><p id="pb-sous"></p></div>
+  <div class="b-plateau"><div class="cadre"><div id="p-pb" class="plateau"></div></div></div>
+  <div class="b-texte">
+    <div class="commentaire" aria-live="polite"><h2 id="pb-titre"></h2><p id="pb-texte"></p></div>
+    <div class="b-actions"><button id="pb-indice">Un indice</button><button id="pb-solution">Voir la solution</button><button id="pb-refaire">Refaire</button></div>
+  </div>
+</main>
+
+<main id="progres" class="ecran etroit" hidden>
+  <h1>Mes progrès</h1>
+  <p id="pg-sous"></p>
+  <div id="liste-progres"></div>
 </main>
 
 <main id="amis" class="ecran etroit" hidden>
@@ -97,7 +115,13 @@
   <h1>Réglages</h1>
   <section><h2>Toi</h2><label class="champ">Ton prénom<input id="r-prenom" maxlength="30" autocomplete="off"></label>
     <label class="bascule"><input type="checkbox" id="r-elo"><i></i>Afficher les classements</label>
-    <label class="bascule"><input type="checkbox" id="r-son"><i></i>Son des pièces</label></section>
+    <label class="bascule"><input type="checkbox" id="r-son"><i></i>Son des pièces</label>
+    <label class="bascule"><input type="checkbox" id="r-alerte"><i></i>Me prévenir quand mon temps baisse</label></section>
+  <section><h2>Confort</h2><fieldset><legend>Taille du texte</legend><div class="options"><label><input type="radio" name="texte" value="normal"><span>Normale</span></label><label><input type="radio" name="texte" value="grand"><span>Grande</span></label><label><input type="radio" name="texte" value="tresgrand"><span>Très grande</span></label></div></fieldset>
+    <label class="bascule"><input type="checkbox" id="r-contraste"><i></i>Contraste renforcé</label>
+    <label class="bascule"><input type="checkbox" id="r-calme"><i></i>Sans animations</label>
+    <label class="bascule"><input type="checkbox" id="r-voix"><i></i>Annoncer à voix haute les coups de l'adversaire</label>
+    <label class="bascule"><input type="checkbox" id="r-valider"><i></i>Me demander de valider chaque coup</label></section>
   <section><h2>Apparence</h2><div class="options themes" role="radiogroup" aria-label="Thème">
     <label><input type="radio" name="theme" value="moderne"><span><i class="ap ap-m"></i>Moderne<small>Bois chaleureux</small></span></label>
     <label><input type="radio" name="theme" value="unlock"><span><i class="ap ap-u"></i>UNLØCK<small>Néons cyberpunk</small></span></label>
@@ -136,7 +160,7 @@
 <dialog id="d-abandon"><form method="dialog"><h2>Abandonner la partie&nbsp;?</h2><div class="bas"><button value="ok">Abandonner</button><button class="principal" value="non">Continuer à jouer</button></div></form></dialog>
 <dialog id="d-supprimer"><form method="dialog"><h2>Supprimer cette partie&nbsp;?</h2><p>Elle disparaîtra de cet appareil. Tes exercices sont conservés.</p><div class="bas"><button value="ok">Supprimer</button><button class="principal" value="non">Garder</button></div></form></dialog>
 <dialog id="d-promotion"><form method="dialog"><h2>Ton pion devient…</h2><div class="promo"><button value="q" aria-label="Dame"><img alt=""></button><button value="r" aria-label="Tour"><img alt=""></button><button value="b" aria-label="Fou"><img alt=""></button><button value="n" aria-label="Cavalier"><img alt=""></button></div></form></dialog>
-<dialog id="d-fin"><form method="dialog"><h2 id="f-titre"></h2><p id="f-texte"></p><p id="f-elo" class="elo gain"></p><div class="bas"><button value="accueil">Accueil</button><button class="principal" value="bilan">Voir le bilan</button></div></form></dialog>
+<dialog id="d-fin"><form method="dialog"><h2 id="f-titre"></h2><p id="f-texte"></p><p id="f-elo" class="elo gain"></p><p id="f-ouv" class="ouv"></p><p id="f-propose" aria-live="polite"></p><div class="bas fin"><button id="f-revanche" value="revanche"></button><button class="principal" value="bilan">Voir le bilan</button><button id="f-autre" value="autre">Nouvel adversaire</button><button value="accueil">Accueil</button></div></form></dialog>
 <dialog id="d-ami"><form method="dialog"><h2>Ajouter un ami</h2><label class="champ">Son pseudo Lichess<input id="nouvel-ami" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30"></label><div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Ajouter</button></div></form></dialog>
 <dialog id="d-info"><form method="dialog"><h2 id="i-titre"></h2><p id="i-texte"></p><div class="bas"><button class="principal" value="ok">D'accord</button></div></form></dialog>
 <dialog id="d-chesscom"><form method="dialog"><h2>Tes parties Chess.com</h2><label class="champ">Ton pseudo Chess.com<input id="pseudo" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"></label><p class="note">Pas besoin de mot de passe : on lit seulement tes parties publiques.</p><div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Récupérer</button></div></form></dialog>
@@ -147,10 +171,14 @@
 <script src="js/plateau.js"></script>
 <script src="js/moteur.js"></script>
 <script src="js/explications.js"></script>
+<script src="js/ouvertures.js"></script>
 <script src="js/relecture.js"></script>
 <script src="js/lichess.js"></script>
 <script src="js/amis.js"></script>
+<script src="js/emotes.js"></script>
 <script src="js/partie.js"></script>
+<script src="js/probleme.js"></script>
+<script src="js/progres.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

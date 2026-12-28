@@ -8,7 +8,7 @@ function aller(nom) {
   if (nom !== 'partie') quitterPartie();
   if (nom !== 'bilan') { if (analyseEnCours) { analyseEnCours = null; moteur.arreter(); } }
   document.querySelectorAll('.ecran').forEach(e => e.hidden = e.id !== nom);
-  ({accueil, 'mes-parties': listerParties, exercices: exoSuivant, reglages: afficherReglages, amis: afficherAmis})[nom]?.();
+  ({accueil, 'mes-parties': listerParties, exercices: exoSuivant, reglages: afficherReglages, amis: afficherAmis, probleme: afficherProbleme, progres: afficherProgres})[nom]?.();
   scrollTo(0, 0);
 }
 document.querySelectorAll('[data-aller]').forEach(b => b.onclick = async () => {
@@ -36,6 +36,8 @@ function accueil() {
   $('elo-t').textContent = c ? (!c.parties ? 'Classement de départ en Rapide' : c.incertain ? 'en Rapide, encore provisoire' : c.elo >= c.record ? 'en Rapide, ton record' : `en Rapide, record ${c.record}`) : "Niveau estimé contre l'ordinateur";
   if (l.length > 1) { const a = Math.min(...l), z = Math.max(...l, a + 20), pt = l.map((v, i) => [6 + i * 208 / (l.length - 1), 52 - (v - a) / (z - a) * 44]);
     $('progression').innerHTML = `<path d="M${pt.map(p => p.join(' ')).join('L')}" fill="none" style="stroke:var(--actif)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pt.at(-1)[0]}" cy="${pt.at(-1)[1]}" r="5" style="fill:var(--laiton)"/>`; } else $('progression').innerHTML = '';
+  const jour = stock.lire('probleme', null); $('s-pb').textContent = jour?.jour === jourLocal() && problemes.some(x => x.id === jour.p.id) ? "Trouvé ! À demain pour le prochain" : 'Une position à résoudre';
+  $('t-semaine').textContent = phraseSemaine(); $('a-progres').hidden = !parties.length && !problemes.length;
   const d = parties.find(p => resultat(p) > 0) || parties[0]; $('revoir').hidden = !d;
   if (d) {
     const pos = positions(d), f = pos.at(-1); pAccueil.orienter(d.moi); pAccueil.afficher(f.fen, {trace: f.m ? [f.m.from, f.m.to] : []});
@@ -65,14 +67,20 @@ async function nouvellePartie(nom) {
   if (await demander('d-jouer') !== 'ok') return;
   const ami = choisi('qui') === 'ami' && $('ami').value.trim(), [min, inc] = choisi('temps').split('+').map(Number), classee = choisi('type') === 'classee';
   if (choisi('qui') === 'ami' && !ami) return informer('Il manque le pseudo', "Écris le pseudo Lichess de ton ami pour lui envoyer un défi.");
+  return chercherPartie({ami, limite: min * 60, inc, classee});
+}
+/* La revanche attendue : si l'adversaire la propose en même temps que nous, on accepte la sienne. */
+let revancheAvec = null;
+async function chercherPartie({ami, nom = ami, limite, inc, classee, couleur, revanche}) {
+  const min = limite / 60;
   if (!lichess.compte) try { await lichess.actualiser(); } catch { return informer('Lichess ne répond pas', 'Vérifie ta connexion Internet et réessaie.'); }
   const a = new AbortController(); let echec = null;
-  $('a-titre').textContent = ami ? `Défi envoyé à ${ami}` : 'On te cherche un adversaire'; $('a-texte').textContent = ami ? "La partie commencera dès qu'il l'acceptera." : 'La partie commencera toute seule.';
-  const attente = demander('d-attente'); attente.then(() => a.abort());
+  $('a-titre').textContent = revanche ? `Revanche proposée à ${nom}` : ami ? `Défi envoyé à ${nom}` : 'On te cherche un adversaire'; $('a-texte').textContent = ami ? "La partie commencera dès qu'il l'acceptera." : 'La partie commencera toute seule.';
+  const attente = demander('d-attente'); revancheAvec = revanche ? ami : null; attente.then(() => { a.abort(); revancheAvec = null; });
   const rater = (t, x) => { noter('Recherche : ' + t); if (!a.signal.aborted) { echec = [t, x]; $('d-attente').close(''); } };
   (async () => {
     try {
-      if (ami) await lichess.defier(ami, min, inc, classee, a.signal, o => { if (o.done === 'declined') rater('Défi refusé', `${ami} ne peut pas jouer maintenant.`); });
+      if (ami) await lichess.defier(ami, limite, inc, classee, couleur, a.signal, o => { if (o.done === 'declined') rater(revanche ? 'Ce sera pour une autre fois' : 'Défi refusé', `${nom} ne peut pas jouer maintenant.`); });
       else while (!a.signal.aborted) { const t = performance.now(); await lichess.chercher(min, inc, classee, a.signal); await pause(Math.max(3000, 10000 - (performance.now() - t))); }
     } catch (e) {
       if (a.signal.aborted) return;
@@ -89,25 +97,30 @@ async function evenement(e) {
   noter('Événement ' + e.type + (e.game ? ` ${e.game.speed}, compatible : ${e.game.compat?.board ?? '?'}` : ''));
   if (e.type === 'gameStart') { const g = e.game; if (g.speed !== 'correspondence' && !enLigne() && g.compat?.board !== false && !parties.some(p => p.id === (g.gameId || g.id))) rejoindre(g.gameId || g.id); }
   else if (e.type === 'challenge') {
-    const c = e.challenge; if (c.challenger?.id === lichess.compte?.id || c.direction === 'out' || defis.has(c.id) || enLigne() || document.querySelector('dialog[open]')) return;
+    const c = e.challenge, qui = c.challenger?.id;
+    if (qui && P?.finie && P.mode === 'ligne' && qui === P.advId && c.variant.key === 'standard') { P.revanche = c.id; return annoncerRevanche(); }
+    if (qui && qui === revancheAvec && c.variant.key === 'standard') { try { await lichess.repondreDefi(c.id, true); } catch {} return; }
+    if (c.challenger?.id === lichess.compte?.id || c.direction === 'out' || defis.has(c.id) || enLigne() || document.querySelector('dialog[open]')) return;
     if (c.variant.key !== 'standard' || !c.timeControl.limit) return;
     defis.add(c.id); $('df-titre').textContent = `${c.challenger?.name || 'Un joueur'} te défie !`;
     $('df-texte').textContent = `${Math.round(c.timeControl.limit / 6) / 10} min par joueur${c.timeControl.increment ? ` + ${c.timeControl.increment} s par coup` : ''}, partie ${c.rated ? 'classée' : 'amicale'}.`; $('d-defi').dataset.id = c.id;
     const r = await demander('d-defi'); if (r === 'annule') return;
     try { await lichess.repondreDefi(c.id, r === 'ok'); } catch { if (r === 'ok') informer('Défi expiré', "Ce défi n'est plus disponible."); }
-  } else if (e.type === 'challengeCanceled' && $('d-defi').open && $('d-defi').dataset.id === e.challenge.id) $('d-defi').close('annule');
+  } else if (['challengeCanceled', 'challengeDeclined'].includes(e.type) && P?.revanche === e.challenge.id) { P.revanche = null; annoncerRevanche(); }
+  else if (e.type === 'challengeCanceled' && $('d-defi').open && $('d-defi').dataset.id === e.challenge.id) $('d-defi').close('annule');
   else if (e.type === 'deconnecte') accueil();
 }
 
 /* ---------- Mes parties ---------- */
 function listerParties() {
+  if (parties.some(p => p.ouv == null)) nommerOuvertures().then(n => { if (n && !$('mes-parties').hidden) listerParties(); });
   const z = $('liste'); z.innerHTML = '';
   if (!parties.length) { const p = document.createElement('p'); p.className = 'vide'; p.textContent = 'Tes parties apparaîtront ici. Joues-en une, ou récupère celles de Chess.com.'; z.append(p); }
   for (const p of parties) {
     const b = document.createElement('button'), r = resultat(p); b.className = 'ligne';
     b.innerHTML = `<i class="r${r}"></i><span><b></b><small></small></span><em></em>`;
     b.querySelector('i').textContent = r > 0 ? 'Gagné' : r < 0 ? 'Perdu' : 'Nulle'; b.querySelector('b').textContent = adversaire(p);
-    b.querySelector('small').textContent = `${new Date(p.date).toLocaleDateString('fr', {day: 'numeric', month: 'long', year: 'numeric'})}, ${p.source}, ${Math.ceil(p.coups.length / 2)} coups`;
+    b.querySelector('small').textContent = `${new Date(p.date).toLocaleDateString('fr', {day: 'numeric', month: 'long', year: 'numeric'})}, ${p.source}, ${Math.ceil(p.coups.length / 2)} coups`; if (p.ouv) { const o = document.createElement('small'); o.className = 'ouv'; o.textContent = p.ouv; b.querySelector('span').append(o); }
     b.querySelector('em').textContent = p.precision?.moi != null ? p.precision.moi + ' %' : 'À analyser';
     b.onclick = () => ouvrirBilan(p); z.append(b);
   }
@@ -135,6 +148,7 @@ async function ouvrirBilan(p, options) {
   B = {p, pts: positions(p).map(({fen, m}, i) => ({fen, m, i, trace: m && [m.from, m.to]})), moments: []};
   $('b-h1').textContent = r > 0 ? 'Belle victoire !' : r < 0 ? 'Une partie pour progresser' : 'Partie nulle, joli combat';
   $('b-sous').textContent = `Contre ${nomme(adversaire(p))}, ${p.coups.at(-1).endsWith('#') ? `mat en ${n} coups` : `${n} coups`}`; $('b-elo').textContent = p.elo ? `${p.elo[0]} → ${p.elo[1]} (${p.elo[1] < p.elo[0] ? '−' : '+'}${Math.abs(p.elo[1] - p.elo[0])})` : '';
+  $('b-ouv').textContent = ouvertureDe(p); const s = p.suite; $('b-rejouer').hidden = !s || (s.adv && Date.now() - p.date > JOUR / 2); if (s) $('b-rejouer').textContent = s.niv ? `Rejouer contre ${nomme(adversaire(p))}` : `Proposer une revanche à ${s.nom}`;
   $('moments').innerHTML = ''; pBilan.orienter(p.moi); $('b-detail').hidden = true; $('approfondir').hidden = true; montrer(B.pts.length - 1);
   if (!p.analyse || options) {
     const cle = analyseEnCours = {}; $('avance').hidden = false; $('avance').value = 0; $('c-titre').textContent = 'On regarde ta partie…'; $('c-texte').textContent = options ? "L'analyse détaillée prend un peu plus de temps." : 'Quelques secondes, le temps que Stockfish relise chaque coup.';
@@ -170,6 +184,7 @@ $('debut').onclick = () => montrer(0); $('fin').onclick = () => montrer(B.pts.le
 $('courbe').onclick = e => { const r = $('courbe').getBoundingClientRect(); montrer(Math.round(((e.clientX - r.left) / r.width * 600 - 8) / 584 * (B.pts.length - 1))); };
 addEventListener('keydown', e => { if ($('bilan').hidden || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowLeft') pas(-1); if (e.key === 'ArrowRight') pas(1); });
 $('approfondir').onclick = () => ouvrirBilan(B.p, {profondeur: 18, temps: 4000});
+$('b-rejouer').onclick = () => revanche(B.p);
 $('supprimer').onclick = async () => { const p = B.p; if (await demander('d-supprimer') !== 'ok') return; parties = parties.filter(q => q !== p); sauverParties(); aller('mes-parties'); };
 
 /* ---------- Exercices ---------- */
@@ -206,17 +221,23 @@ $('x-solution').onclick = () => {
 function afficherReglages() {
   $('r-journal').textContent = stock.lire('journal', []).join('\n') || 'Rien pour le moment.';
   document.querySelector(`input[name=theme][value=${theme}]`).checked = true;
-  $('r-prenom').value = reglages.prenom; $('r-elo').checked = reglages.elo; $('r-son').checked = reglages.son;
+  $('r-prenom').value = reglages.prenom; $('r-elo').checked = reglages.elo; $('r-son').checked = reglages.son; $('r-alerte').checked = reglages.alerte;
+  document.querySelector(`input[name=texte][value=${reglages.confort.texte || 'normal'}]`).checked = true; for (const k of CONFORT) $('r-' + k).checked = !!reglages.confort[k]; $('r-voix').disabled = !window.speechSynthesis;
   $('r-lichess').textContent = lichess.jeton ? `Connecté à Lichess sous le nom ${lichess.compte?.nom || '…'}.` : 'Connecte un compte Lichess gratuit pour affronter de vrais joueurs.'; $('r-connexion').textContent = lichess.jeton ? 'Se déconnecter' : 'Se connecter à Lichess';
 }
 $('r-prenom').onchange = e => { reglages.prenom = e.target.value.trim(); sauverReglages(); };
 $('r-elo').onchange = e => { reglages.elo = e.target.checked; sauverReglages(); document.body.classList.toggle('sans-elo', !reglages.elo); };
 document.querySelectorAll('input[name=theme]').forEach(i => i.onchange = () => { reglages.theme = i.value; sauverReglages(); appliquerTheme(i.value); });
+const CONFORT = ['contraste', 'calme', 'voix', 'valider'];
+const reglerConfort = (k, v) => { reglages.confort[k] = v; sauverReglages(); appliquerConfort(reglages.confort); };
+document.querySelectorAll('input[name=texte]').forEach(i => i.onchange = () => reglerConfort('texte', i.value));
+for (const k of CONFORT) $('r-' + k).onchange = e => { reglerConfort(k, e.target.checked); if (k === 'voix' && e.target.checked) parler('Cavalier en F 3'); };
+$('r-alerte').onchange = e => { reglages.alerte = e.target.checked; sauverReglages(); if (reglages.alerte) note([660, 660]); };
 $('r-son').onchange = e => { reglages.son = e.target.checked; sauverReglages(); toc(); };
 $('r-connexion').onclick = async () => { if (lichess.jeton) { await lichess.deconnecter(); afficherReglages(); } else connexion(); };
 $('r-exporter').onclick = () => {
   const {prenom, elo, son, chesscom, niveau} = reglages, a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({application: 'gambit', version: 1, reglages: {prenom, elo, son, chesscom, niveau}, parties, exos})], {type: 'application/json'}));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({application: 'gambit', version: 1, reglages: {prenom, elo, son, chesscom, niveau}, parties, exos, problemes})], {type: 'application/json'}));
   a.download = `gambit-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };
 $('r-importer').onclick = () => $('r-fichier').click();
@@ -227,6 +248,7 @@ $('r-fichier').onchange = async e => {
     const p = d.parties.filter(p => Array.isArray(p.coups) && 'wb'.includes(p.moi) && !parties.some(q => q.id === p.id && (q.analyse || !p.analyse)));
     parties = parties.filter(q => !p.some(x => x.id === q.id)).concat(p); sauverParties();
     for (const x of d.exos) { const k = exos.findIndex(y => y.id === x.id); if (k < 0) exos.push(x); else if (x.quand > exos[k].quand) exos[k] = x; } sauverExos();
+    for (const x of Array.isArray(d.problemes) ? d.problemes : []) if (x?.id && !problemes.some(y => y.id === x.id)) problemes.push({id: String(x.id), jour: String(x.jour), seul: !!x.seul}); stock.ecrire('problemes', problemes);
     if (!reglages.prenom) reglages.prenom = String(d.reglages?.prenom || ''); if ((d.reglages?.niveau?.n || 0) > reglages.niveau.n) reglages.niveau = d.reglages.niveau; sauverReglages(); afficherReglages();
     informer('Copie ouverte', `${p.length} partie${p.length > 1 ? 's' : ''} récupérée${p.length > 1 ? 's' : ''}. Rien n'a été effacé ici.`);
   } catch { informer('Fichier non reconnu', "Ce fichier n'est pas une copie de Gambit."); }

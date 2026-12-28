@@ -63,7 +63,8 @@ const lichess = {
     }
   },
   chercher: (min, inc, classee, signal) => lichess.flux('/api/board/seek', () => {}, {signal, corps: {rated: classee, time: min, increment: inc}}),
-  defier: (nom, min, inc, classee, signal, surObjet) => lichess.flux('/api/challenge/' + encodeURIComponent(nom), surObjet, {signal, corps: {rated: classee, 'clock.limit': min * 60, 'clock.increment': inc, color: 'random', keepAliveStream: true}}),
+  /* limite : en secondes. couleur : la mienne. */
+  defier: (nom, limite, inc, classee, couleur, signal, surObjet) => lichess.flux('/api/challenge/' + encodeURIComponent(nom), surObjet, {signal, corps: {rated: classee, 'clock.limit': limite, 'clock.increment': inc, color: couleur || 'random', keepAliveStream: true}}),
   async listerAmis() {
     const l = []; await this.flux('/api/rel/following', u => { if (!u.disabled) l.push({id: u.id, nom: u.username, elo: u.perfs?.rapid?.games ? u.perfs.rapid.rating : null}); }, {signal: AbortSignal.timeout(20000)});
     return l;
@@ -75,5 +76,6 @@ const lichess = {
   suivre: nom => lichess.appel('/api/rel/follow/' + encodeURIComponent(nom), {method: 'POST'}),
   repondreDefi: (id, oui) => lichess.appel(`/api/challenge/${id}/${oui ? 'accept' : 'decline'}`, {method: 'POST'}),
   action: (id, quoi) => lichess.appel(`/api/board/game/${id}/${quoi}`, {method: 'POST'}),
+  ecrire: (id, text) => lichess.appel(`/api/board/game/${id}/chat`, {corps: {room: 'player', text}}),
   async bilanElo(id) { return (await (await lichess.appel(`/game/export/${id}?moves=false`)).json()).players; },
 };

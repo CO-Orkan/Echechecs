@@ -44,4 +44,4 @@
 [data-theme=contemporain] .grand{border-radius:4px;box-shadow:none;padding-block:.62rem}[data-theme=contemporain] :is(button,.joueur,.commentaire,.ligne,.options span,.champ input,.champ textarea,#courbe){border-radius:4px}[data-theme=contemporain] :is(#reglages section,dialog){border-radius:6px}
 [data-theme=contemporain] .cadre{border-radius:4px;padding:clamp(6px,.9vw,12px)}
 @media(max-width:480px){[data-theme=unlock] .marque{font-size:.74rem;letter-spacing:0;white-space:normal;text-align:left;line-height:1.25}[data-theme=unlock] .discret{font-size:.8rem;padding:.3rem}}
-[data-theme=unlock] :is(#c-titre,#x-titre){text-transform:none}
+[data-theme=unlock] :is(#c-titre,#x-titre,#pb-titre){text-transform:none}

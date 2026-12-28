@@ -8,6 +8,9 @@ Jouer aux échecs et comprendre ses parties, en français, gratuitement et sans 
 - **Jouer contre l'ordinateur**, à cinq niveaux, même sans Internet.
 - **Revoir ses parties** : les siennes, celles de Chess.com (avec le pseudo) ou n'importe quel PGN.
 - **Comprendre** : un bilan expliqué avec des phrases, et des exercices tirés de ses propres erreurs.
+- **Un problème par jour**, fourni par Lichess, et une page de progrès calculée sur l'appareil.
+- **Des émotes** pendant la partie, sans chat libre.
+- **Du confort** : grands textes, contraste renforcé, coups annoncés à voix haute, validation de chaque coup.
 
 ## Installer
 
@@ -17,7 +20,7 @@ Pour l'essayer depuis les sources, sous Windows, avec Python 3 : double-clique s
 
 ## Vie privée
 
-Pas de serveur, pas de pistage. Les parties et les réglages restent sur l'appareil. L'application ne contacte que Lichess (jeu en ligne) et Chess.com (import), et seulement si on s'en sert.
+Pas de serveur, pas de pistage. Les parties et les réglages restent sur l'appareil. L'application ne contacte que Lichess (jeu en ligne, problème du jour) et Chess.com (import), et seulement si on s'en sert.
 
 ## Jeu loyal
 

@@ -11,12 +11,12 @@ const stock = {
 };
 
 /* Journal de connexion, gardé sur l'appareil : aide à comprendre une panne. Ne jamais y écrire de jeton ni de code. */
-const VERSION = '9';
+const VERSION = '10';
 function noter(t) { stock.ecrire('journal', [...stock.lire('journal', []), new Date().toLocaleTimeString('fr') + ' ' + t].slice(-60)); }
 addEventListener('error', e => noter('Erreur : ' + e.message));
 addEventListener('unhandledrejection', e => noter('Erreur : ' + (e.reason?.message || e.reason)));
 
-const reglages = Object.assign({prenom: '', elo: true, son: true, theme: 'moderne', chesscom: '', niveau: {elo: 1000, n: 0}}, stock.lire('reglages', {}));
+const reglages = Object.assign({prenom: '', elo: true, son: true, theme: 'moderne', chesscom: '', emotes: true, alerte: true, confort: {}, niveau: {elo: 1000, n: 0}}, stock.lire('reglages', {}));
 const sauverReglages = () => stock.ecrire('reglages', reglages);
 
 /* Parties enregistrées, la plus récente en premier. Si la place manque, les plus anciennes partent. */
@@ -51,6 +51,27 @@ function toc(fort) {
     s.buffer = b; f.type = 'bandpass'; f.frequency.value = fort ? 420 : 620; f.Q.value = 2.5; g.gain.value = fort ? .9 : .55;
     s.connect(f).connect(g).connect(audio.destination); s.start();
   } catch {}
+}
+
+/* Une ou plusieurs notes douces : alerte de temps, émote. */
+function note(frequences, volume = .22) {
+  if (!reglages.son) return;
+  try {
+    audio ??= new AudioContext();
+    frequences.forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .16; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volume, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .32); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .34); });
+  } catch {}
+}
+
+/* Annonce vocale, si elle est activée dans les réglages de confort. */
+function parler(texte) {
+  if (!reglages.confort.voix || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-FR'; const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('fr')); if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+const NOMS_PIECES = {p: 'Pion', n: 'Cavalier', b: 'Fou', r: 'Tour', q: 'Dame', k: 'Roi'};
+function direCoup(m) {
+  const fin = m.san.endsWith('#') ? ', échec et mat' : m.san.endsWith('+') ? ', échec' : '', c = m.to[0].toUpperCase() + ' ' + m.to[1];
+  return (m.san.startsWith('O-O-O') ? 'Grand roque' : m.san.startsWith('O-O') ? 'Petit roque' : `${NOMS_PIECES[m.piece]} ${m.captured ? 'prend' : 'en'} ${c}${m.promotion ? ', promotion en ' + NOMS_PIECES[m.promotion] : ''}`) + fin;
 }
 
 /* Ouvre une fenêtre et attend la réponse (la valeur du bouton, ou '' si on ferme). */
