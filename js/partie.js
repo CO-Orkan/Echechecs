@@ -102,6 +102,7 @@ async function rejoindre(id) {
   const flux = new AbortController(); let p = null, complet = false; rejoindre.id = id;
   for (let attente = 1000; !flux.signal.aborted && !p?.finie && rejoindre.id === id;) {
     try {
+      if (!lichess.compte) await lichess.actualiser();
       await lichess.flux('/api/board/game/stream/' + id, o => {
         attente = 1000;
         if (o.type === 'gameFull') {

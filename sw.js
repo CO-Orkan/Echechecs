@@ -1,6 +1,6 @@
 /* Hors ligne : tout est gardé sur l'appareil. En ligne, la version la plus récente est prise d'abord,
    sauf pour le moteur et les polices (lourds, et dont le nom change avec la version). */
-const CACHE = 'echec-et-libre-1';
+const CACHE = 'echec-et-libre-2';
 const FICHIERS = ['./', 'style.css', 'manifest.webmanifest', 'LICENCES.txt', 'vendor/chess.js',
   ...['base', 'plateau', 'moteur', 'explications', 'analyse', 'lichess', 'partie', 'app'].map(f => `js/${f}.js`),
   ...['K', 'Q', 'R', 'B', 'N', 'P'].flatMap(p => [`pieces/w${p}.svg`, `pieces/b${p}.svg`]),
@@ -12,7 +12,7 @@ addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const o = {ignoreSearch: true};
   if (/\/(moteur|polices)\//.test(u.pathname)) return e.respondWith(caches.match(e.request, o).then(r => r || fetch(e.request)));
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(u.href, {cache: 'no-cache'}).then(r => {
     if (r.ok && !u.search) { const c = r.clone(); e.waitUntil(caches.open(CACHE).then(k => k.put(e.request, c))); } return r;
   }).catch(() => caches.match(e.request, o).then(r => r || (e.request.mode === 'navigate' ? caches.match('./') : Response.error()))));
 });

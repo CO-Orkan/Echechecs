@@ -5,7 +5,7 @@ const LICHESS = 'https://lichess.org';
 const lichess = {
   jeton: stock.lire('jeton', null), compte: stock.lire('compte', null),
   async appel(chemin, {corps, ...o} = {}) {
-    const r = await fetch(LICHESS + chemin, {...o, method: o.method || (corps ? 'POST' : 'GET'), body: corps && new URLSearchParams(corps), headers: {Accept: 'application/json', ...(this.jeton && {Authorization: 'Bearer ' + this.jeton}), ...o.headers}});
+    const r = await fetch(LICHESS + chemin, {signal: AbortSignal.timeout(15000), ...o, method: o.method || (corps ? 'POST' : 'GET'), body: corps && new URLSearchParams(corps), headers: {Accept: 'application/json', ...(this.jeton && {Authorization: 'Bearer ' + this.jeton}), ...o.headers}});
     if (r.ok) return r;
     let detail = ''; try { const j = await r.json(); detail = typeof j.error === 'string' ? j.error : ''; } catch {}
     throw Object.assign(new Error(detail || 'Lichess ' + r.status), {statut: r.status});
@@ -25,7 +25,9 @@ const lichess = {
     if (!q.has('code') || !o || q.get('state') !== o.etat) return false;
     const r = await (await this.appel('/api/token', {corps: {grant_type: 'authorization_code', code: q.get('code'), code_verifier: o.secret, redirect_uri: this.retour(), client_id: 'echec-et-libre'}})).json();
     this.jeton = r.access_token; stock.ecrire('jeton', this.jeton);
-    await this.actualiser(); return true;
+    /* La connexion est acquise : si le profil tarde, on le redemandera plus tard. */
+    try { await this.actualiser(); } catch {}
+    return true;
   },
   oublier() { this.jeton = this.compte = null; stock.effacer('jeton'); stock.effacer('compte'); this.ecoute?.abort(); },
   async deconnecter() { try { await this.appel('/api/token', {method: 'DELETE'}); } catch {} this.oublier(); },
@@ -38,7 +40,7 @@ const lichess = {
   },
   /* Lit un flux Lichess : un objet JSON par ligne, des lignes vides pour garder la connexion. */
   async flux(chemin, surObjet, o = {}) {
-    const lecteur = (await this.appel(chemin, {...o, headers: {Accept: 'application/x-ndjson'}})).body.getReader(), d = new TextDecoder();
+    const lecteur = (await this.appel(chemin, {signal: null, ...o, headers: {Accept: 'application/x-ndjson'}})).body.getReader(), d = new TextDecoder();
     for (let reste = ''; ;) {
       const {done, value} = await lecteur.read(); if (done) return;
       const l = (reste + d.decode(value, {stream: true})).split('\n'); reste = l.pop();

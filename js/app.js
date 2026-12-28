@@ -26,6 +26,7 @@ const adversaire = p => p.moi === 'w' ? p.noir : p.blanc;
 function accueil() {
   $('bonjour').textContent = reglages.prenom ? 'Bonjour ' + reglages.prenom : 'Bonjour';
   document.body.classList.toggle('sans-elo', !reglages.elo);
+  $('s-jouer').textContent = lichess.jeton ? `En ligne, connecté${lichess.compte ? ' : ' + lichess.compte.nom : ''}` : 'Contre un vrai joueur, en ligne';
   $('s-ordi').textContent = stock.lire('encours', null) ? 'Tu as une partie à reprendre' : 'À ton rythme, sans pendule';
   const n = exosDus().length; $('s-exos').textContent = n ? `${n} position${n > 1 ? 's' : ''} à retravailler` : exos.length ? "Tout est fait pour aujourd'hui" : 'Ils naîtront de tes parties analysées';
   const c = lichess.compte, l = c ? c.courbe : [];
@@ -231,7 +232,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); $('installer'
   if (location.protocol === 'file:') return informer('Presque !', "Pour que tout fonctionne, ouvre l'application avec « lancer.bat ».");
   navigator.serviceWorker?.register('sw.js').catch(() => {}); navigator.storage?.persist?.();
   let neuf = false;
-  if (new URLSearchParams(location.search).has('state')) { try { neuf = await lichess.finirConnexion(); if (!neuf) informer('Connexion annulée', "Tu n'es pas connecté à Lichess. Tu peux réessayer quand tu veux."); } catch { if (!lichess.jeton) informer('Connexion impossible', 'Lichess n\'a pas répondu comme prévu. Réessaie dans un instant.'); } accueil(); }
+  if (new URLSearchParams(location.search).has('state')) { $('s-jouer').textContent = 'Connexion à Lichess en cours…'; try { neuf = await lichess.finirConnexion(); if (!neuf) informer('Connexion annulée', "Tu n'es pas connecté à Lichess. Tu peux réessayer quand tu veux."); } catch (e) { informer('Connexion impossible', `Lichess n'a pas répondu comme prévu. Réessaie dans un instant. (Détail : ${e.statut || ''} ${e.message})`); } accueil(); }
   if (!reglages.prenom && !neuf && !document.querySelector('dialog[open]') && !stock.lire('vu', 0)) { await demander('d-prenom'); reglages.prenom = $('prenom').value.trim(); sauverReglages(); stock.ecrire('vu', 1); accueil(); }
   if (lichess.jeton) { try { await lichess.actualiser(); if (!$('accueil').hidden) accueil(); } catch (e) { if (e.statut === 401) { lichess.oublier(); accueil(); } } if (lichess.jeton) lichess.ecouter(evenement); }
   if (neuf) $('b-jouer').click();
