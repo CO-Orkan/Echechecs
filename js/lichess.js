@@ -6,6 +6,7 @@ const lichess = {
   jeton: stock.lire('jeton', null), compte: stock.lire('compte', null),
   async appel(chemin, {corps, ...o} = {}) {
     const r = await fetch(LICHESS + chemin, {signal: AbortSignal.timeout(15000), ...o, method: o.method || (corps ? 'POST' : 'GET'), body: corps && new URLSearchParams(corps), headers: {Accept: 'application/json', ...(this.jeton && {Authorization: 'Bearer ' + this.jeton}), ...o.headers}});
+    if (chemin !== '/api/stream/event' || !r.ok) noter(`${o.method || (corps ? 'POST' : 'GET')} ${chemin.split('?')[0]} : ${r.status}`);
     if (r.ok) return r;
     let detail = ''; try { const j = await r.json(); detail = typeof j.error === 'string' ? j.error : ''; } catch {}
     throw Object.assign(new Error(detail || 'Lichess ' + r.status), {statut: r.status});
@@ -13,7 +14,7 @@ const lichess = {
   async connecter() {
     const b64 = t => btoa(String.fromCharCode(...new Uint8Array(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const secret = b64(crypto.getRandomValues(new Uint8Array(48))), etat = b64(crypto.getRandomValues(new Uint8Array(16)));
-    stock.ecrire('oauth', {secret, etat});
+    noter(`Départ vers Lichess, clé gardée : ${stock.ecrire('oauth', {secret, etat}) ? 'oui' : 'NON'}`);
     const defi = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)));
     location.href = LICHESS + '/oauth?' + new URLSearchParams({response_type: 'code', client_id: 'echec-et-libre', redirect_uri: this.retour(), code_challenge_method: 'S256', code_challenge: defi, scope: 'board:play challenge:read challenge:write', state: etat});
   },
@@ -22,6 +23,8 @@ const lichess = {
   async finirConnexion() {
     const q = new URLSearchParams(location.search); if (!q.has('state')) return false;
     const o = stock.lire('oauth', null); stock.effacer('oauth'); history.replaceState(null, '', location.pathname);
+    noter(`Retour de Lichess : code ${q.has('code') ? 'reçu' : 'absent'}, clé ${o ? 'retrouvée' : 'PERDUE'}, état ${o && q.get('state') === o.etat ? 'valide' : 'DIFFÉRENT'}${q.has('error') ? ', erreur ' + q.get('error') : ''}`);
+    if (q.has('error') && q.get('error') !== 'access_denied') throw new Error(q.get('error_description') || q.get('error'));
     if (!q.has('code') || !o || q.get('state') !== o.etat) return false;
     const r = await (await this.appel('/api/token', {corps: {grant_type: 'authorization_code', code: q.get('code'), code_verifier: o.secret, redirect_uri: this.retour(), client_id: 'echec-et-libre'}})).json();
     this.jeton = r.access_token; stock.ecrire('jeton', this.jeton);
@@ -52,7 +55,7 @@ const lichess = {
     this.ecoute?.abort(); const a = this.ecoute = new AbortController();
     for (let attente = 2000; this.jeton && !a.signal.aborted;) {
       try { await this.flux('/api/stream/event', e => { attente = 2000; surEvenement(e); }, {signal: a.signal}); }
-      catch (e) { if (a.signal.aborted) return; if (e.statut === 401) { this.oublier(); surEvenement({type: 'deconnecte'}); return; } if (e.statut === 429) attente = 60000; }
+      catch (e) { if (a.signal.aborted) return; noter('Écoute coupée : ' + e.message); if (e.statut === 401) { this.oublier(); surEvenement({type: 'deconnecte'}); return; } if (e.statut === 429) attente = 60000; }
       await pause(attente); attente = Math.min(attente * 2, 30000);
     }
   },

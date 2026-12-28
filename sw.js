@@ -1,8 +1,8 @@
 /* Hors ligne : tout est gardé sur l'appareil. En ligne, la version la plus récente est prise d'abord,
    sauf pour le moteur et les polices (lourds, et dont le nom change avec la version). */
-const CACHE = 'echec-et-libre-2';
+const CACHE = 'echec-et-libre-4';
 const FICHIERS = ['./', 'style.css', 'manifest.webmanifest', 'LICENCES.txt', 'vendor/chess.js',
-  ...['base', 'plateau', 'moteur', 'explications', 'analyse', 'lichess', 'partie', 'app'].map(f => `js/${f}.js`),
+  ...['base', 'plateau', 'moteur', 'explications', 'relecture', 'lichess', 'partie', 'app'].map(f => `js/${f}.js`),
   ...['K', 'Q', 'R', 'B', 'N', 'P'].flatMap(p => [`pieces/w${p}.svg`, `pieces/b${p}.svg`]),
   'polices/fraunces.woff2', 'polices/nunito-sans.woff2', 'icones/icone-192.png', 'icones/icone-512.png',
   'moteur/stockfish-17.1-lite-single-03e3232.js', 'moteur/stockfish-17.1-lite-single-03e3232.wasm'];

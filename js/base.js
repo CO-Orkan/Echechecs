@@ -10,6 +10,12 @@ const stock = {
   effacer(cle) { try { localStorage.removeItem('el-' + cle); } catch {} },
 };
 
+/* Journal de connexion, gardé sur l'appareil : aide à comprendre une panne. Ne jamais y écrire de jeton ni de code. */
+const VERSION = '4';
+function noter(t) { stock.ecrire('journal', [...stock.lire('journal', []), new Date().toLocaleTimeString('fr') + ' ' + t].slice(-60)); }
+addEventListener('error', e => noter('Erreur : ' + e.message));
+addEventListener('unhandledrejection', e => noter('Erreur : ' + (e.reason?.message || e.reason)));
+
 const reglages = Object.assign({prenom: '', elo: true, son: true, chesscom: '', niveau: {elo: 1000, n: 0}}, stock.lire('reglages', {}));
 const sauverReglages = () => stock.ecrire('reglages', reglages);
 
@@ -51,3 +57,13 @@ function toc(fort) {
 const demander = id => new Promise(r => { const d = $(id); d.returnValue = ''; d.addEventListener('close', () => r(d.returnValue), {once: true}); d.showModal(); });
 function informer(titre, texte) { $('i-titre').textContent = titre; $('i-texte').textContent = texte; return demander('d-info'); }
 const choisi = n => document.querySelector(`input[name=${n}]:checked`).value;
+
+/* Un bloqueur de publicités peut écarter un fichier par erreur, à cause de son nom : on le dit au lieu de rester muet. */
+let manque = false;
+addEventListener('error', e => {
+  if (e.target?.tagName !== 'SCRIPT') return;
+  manque = true;
+  const f = e.target.src.split('/').pop(); noter('Fichier bloqué : ' + f);
+  $('bonjour').textContent = 'Il manque un morceau';
+  document.querySelector('.intro').textContent = `Le fichier ${f} n'a pas pu être chargé. Si tu utilises un bloqueur de publicités, autorise cette page puis recharge-la.`;
+}, true);

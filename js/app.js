@@ -24,6 +24,7 @@ document.querySelectorAll('[data-aller]').forEach(b => b.onclick = async () => {
 const resultat = p => p.res === '1/2-1/2' ? 0 : (p.res === '1-0') === (p.moi === 'w') ? 1 : -1;
 const adversaire = p => p.moi === 'w' ? p.noir : p.blanc;
 function accueil() {
+  if (manque) return;
   $('bonjour').textContent = reglages.prenom ? 'Bonjour ' + reglages.prenom : 'Bonjour';
   document.body.classList.toggle('sans-elo', !reglages.elo);
   $('s-jouer').textContent = lichess.jeton ? `En ligne, connecté${lichess.compte ? ' : ' + lichess.compte.nom : ''}` : 'Contre un vrai joueur, en ligne';
@@ -66,7 +67,7 @@ $('b-jouer').onclick = async () => {
   const a = new AbortController(); let echec = null;
   $('a-titre').textContent = ami ? `Défi envoyé à ${ami}` : 'On te cherche un adversaire'; $('a-texte').textContent = ami ? "La partie commencera dès qu'il l'acceptera." : 'La partie commencera toute seule.';
   const attente = demander('d-attente'); attente.then(() => a.abort());
-  const rater = (t, x) => { if (!a.signal.aborted) { echec = [t, x]; $('d-attente').close(''); } };
+  const rater = (t, x) => { noter('Recherche : ' + t); if (!a.signal.aborted) { echec = [t, x]; $('d-attente').close(''); } };
   (async () => {
     try {
       if (ami) await lichess.defier(ami, min, inc, classee, a.signal, o => { if (o.done === 'declined') rater('Défi refusé', `${ami} ne peut pas jouer maintenant.`); });
@@ -83,6 +84,7 @@ $('b-jouer').onclick = async () => {
 };
 const defis = new Set();
 async function evenement(e) {
+  noter('Événement ' + e.type + (e.game ? ` ${e.game.speed}, compatible : ${e.game.compat?.board ?? '?'}` : ''));
   if (e.type === 'gameStart') { const g = e.game; if (g.speed !== 'correspondence' && !enLigne() && g.compat?.board !== false && !parties.some(p => p.id === (g.gameId || g.id))) rejoindre(g.gameId || g.id); }
   else if (e.type === 'challenge') {
     const c = e.challenge; if (c.challenger?.id === lichess.compte?.id || c.direction === 'out' || defis.has(c.id) || enLigne() || document.querySelector('dialog[open]')) return;
@@ -200,6 +202,7 @@ $('x-solution').onclick = () => {
 
 /* ---------- Réglages ---------- */
 function afficherReglages() {
+  $('r-journal').textContent = stock.lire('journal', []).join('\n') || 'Rien pour le moment.';
   $('r-prenom').value = reglages.prenom; $('r-elo').checked = reglages.elo; $('r-son').checked = reglages.son;
   $('r-lichess').textContent = lichess.jeton ? `Connecté à Lichess sous le nom ${lichess.compte?.nom || '…'}.` : 'Connecte un compte Lichess gratuit pour affronter de vrais joueurs.'; $('r-connexion').textContent = lichess.jeton ? 'Se déconnecter' : 'Se connecter à Lichess';
 }
@@ -228,12 +231,12 @@ $('r-fichier').onchange = async e => {
 /* ---------- Démarrage ---------- */
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); $('installer').hidden = false; $('installer').onclick = () => { e.prompt(); $('installer').hidden = true; }; });
 (async () => {
-  accueil();
+  accueil(); noter(`Ouverture v${VERSION}, ${matchMedia('(display-mode: standalone)').matches ? 'installée' : 'navigateur'}, ${lichess.jeton ? 'connecté' : 'pas connecté'}${new URLSearchParams(location.search).has('state') ? ', retour de Lichess' : ''}`);
   if (location.protocol === 'file:') return informer('Presque !', "Pour que tout fonctionne, ouvre l'application avec « lancer.bat ».");
   navigator.serviceWorker?.register('sw.js').catch(() => {}); navigator.storage?.persist?.();
   let neuf = false;
   if (new URLSearchParams(location.search).has('state')) { $('s-jouer').textContent = 'Connexion à Lichess en cours…'; try { neuf = await lichess.finirConnexion(); if (!neuf) informer('Connexion annulée', "Tu n'es pas connecté à Lichess. Tu peux réessayer quand tu veux."); } catch (e) { informer('Connexion impossible', `Lichess n'a pas répondu comme prévu. Réessaie dans un instant. (Détail : ${e.statut || ''} ${e.message})`); } accueil(); }
   if (!reglages.prenom && !neuf && !document.querySelector('dialog[open]') && !stock.lire('vu', 0)) { await demander('d-prenom'); reglages.prenom = $('prenom').value.trim(); sauverReglages(); stock.ecrire('vu', 1); accueil(); }
   if (lichess.jeton) { try { await lichess.actualiser(); if (!$('accueil').hidden) accueil(); } catch (e) { if (e.statut === 401) { lichess.oublier(); accueil(); } } if (lichess.jeton) lichess.ecouter(evenement); }
-  if (neuf) $('b-jouer').click();
+  if (neuf) { await informer('Connexion réussie !', `Tu es connecté à Lichess${lichess.compte ? ' sous le nom ' + lichess.compte.nom : ''}. Choisis maintenant ta partie.`); $('b-jouer').click(); }
 })();

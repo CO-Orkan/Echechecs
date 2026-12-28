@@ -30,7 +30,7 @@ Du HTML, du CSS et du JavaScript, sans étape de construction. L'analyse est fai
 | `js/partie.js` | La partie en cours, contre l'ordinateur ou en ligne |
 | `js/lichess.js` | Connexion et échanges avec Lichess |
 | `js/moteur.js` | Stockfish et les niveaux de l'ordinateur |
-| `js/analyse.js` | Bilan, exercices, import |
+| `js/relecture.js` | Bilan, exercices, import |
 | `js/explications.js` | Les explications en français |
 | `js/plateau.js` | L'échiquier |
 | `js/app.js` | Les écrans |
