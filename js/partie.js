@@ -1,0 +1,211 @@
+/* La partie en cours, contre l'ordinateur ou en ligne. */
+'use strict';
+let P = null; /* {mode, jeu, moi, adv, id, temps, ...} */
+const pPartie = new Plateau($('p-partie'), async (de, vers, promo) => {
+  const cette = P, fen = P?.jeu.fen(); let p;
+  if (promo) {
+    $('d-promotion').querySelectorAll('button').forEach(b => b.firstChild.src = `pieces/${P.moi}${b.value.toUpperCase()}.svg`);
+    if (!(p = await demander('d-promotion'))) return pPartie.afficher(fen, {trace: pPartie.trace});
+  }
+  if (P === cette && P && !P.finie && P.jeu.fen() === fen) monCoup({from: de, to: vers, promotion: p});
+});
+const etat = t => $('etat').textContent = t;
+const enLigne = () => P?.mode === 'ligne' && !P.finie;
+
+function installerPartie(p) {
+  quitterPartie(); P = p;
+  if (p.mode === 'ligne') { moteur.arreter(); garderEcran(); }
+  pPartie.orienter(p.moi); pPartie.jeu = p.jeu; pPartie.fen = null;
+  document.querySelector('.adv img').src = `pieces/${autre(p.moi)}K.svg`; document.querySelector('.moi img').src = `pieces/${p.moi}K.svg`;
+  $('adv-nom').textContent = p.adv; $('adv-info').textContent = p.mode === 'ordi' ? 'Ordinateur' : p.advElo; $('adv-info').classList.toggle('elo', p.mode === 'ligne');
+  $('moi-nom').textContent = reglages.prenom || 'Toi'; $('moi-info').textContent = p.moiElo || '';
+  $('h-adv').hidden = $('h-moi').hidden = !p.temps; $('offre').hidden = true;
+  $('nulle').textContent = p.mode === 'ordi' ? 'Reprendre mon coup' : 'Proposer nulle';
+  aller('partie'); dessiner();
+  if (p.temps) p.tic = setInterval(pendules, 200);
+}
+function quitterPartie() { if (P) { clearInterval(P.tic); P.flux?.abort(); } P = null; pPartie.jeu = null; verrou?.release?.().catch(() => {}); verrou = null; }
+let verrou = null;
+async function garderEcran() { try { verrou = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && enLigne()) garderEcran(); });
+
+function dessiner() {
+  const h = P.jeu.history({verbose: true}), d = h[h.length - 1], l = $('coups');
+  pPartie.afficher(P.jeu.fen(), {trace: d ? [d.from, d.to] : []});
+  let t = ''; for (let i = 0; i < h.length; i += 2) t += `<li><i>${i / 2 + 1}.</i><span>${fr(h[i].san)}</span><span>${h[i + 1] ? fr(h[i + 1].san) : ''}</span></li>`;
+  l.innerHTML = t; l.scrollTop = l.scrollHeight; l.scrollLeft = l.scrollWidth;
+  const aMoi = P.jeu.turn() === P.moi && !P.finie;
+  document.querySelector('.moi').classList.toggle('trait', aMoi); document.querySelector('.adv').classList.toggle('trait', !aMoi && !P.finie);
+  if (!P.finie) etat((P.jeu.in_check() ? 'Échec ! ' : '') + (aMoi ? (h.length ? 'À toi de jouer.' : `À toi de jouer, avec les ${P.moi === 'w' ? 'Blancs' : 'Noirs'}.`) : `${P.adv} réfléchit…`));
+  if (P.mode === 'ordi') $('nulle').disabled = !h.some(m => m.color === P.moi);
+  pendules();
+}
+const mmss = s => { s = Math.max(0, s); return s < 10 ? s.toFixed(1).replace('.', ',') : Math.floor(Math.ceil(s) / 60) + ':' + String(Math.ceil(s) % 60).padStart(2, '0'); };
+function pendules() {
+  if (!P?.temps) return;
+  const t = {...P.temps}, c = P.jeu.turn();
+  if (P.jeu.history().length > 1 && !P.finie) t[c] -= (performance.now() - P.depuis) / 1000;
+  for (const [id, k] of [['h-moi', P.moi], ['h-adv', autre(P.moi)]]) { $(id).textContent = mmss(t[k]); $(id).classList.toggle('urgent', t[k] < 30); }
+}
+
+/* ---------- Mon coup ---------- */
+function monCoup(c) {
+  const m = P.jeu.move(c); if (!m) return;
+  toc(m.captured);
+  if (P.mode === 'ordi') { dessiner(); sauverOrdi(); if (!finOrdi()) repondre(); return; }
+  const p = P, u = uci(m);
+  if (p.jeu.history().length > 2) p.temps[p.moi] += p.inc - (performance.now() - p.depuis) / 1000;
+  p.depuis = performance.now(); p.envoi = p.jeu.history().length; $('offre').hidden = true; dessiner();
+  (async () => {
+    for (let essai = 0; essai < 4 && P === p && !p.finie; essai++) {
+      try { await lichess.action(p.id, 'move/' + u); return; }
+      catch (e) { if (e.statut === 400) break; etat('Connexion difficile, nouvel essai…'); await pause(1500); }
+    }
+    if (P !== p || p.finie || !p.envoi) return;
+    p.envoi = 0; if (p.dernier) appliquer(p.dernier); etat("Ton coup n'est pas passé. Essaie encore.");
+  })();
+}
+
+/* ---------- Contre l'ordinateur ---------- */
+const sauverOrdi = () => stock.ecrire('encours', {niv: P.niv, moi: P.moi, coups: P.jeu.history(), aide: P.aide});
+function jouerOrdi(niv, moi, coups = [], aide = false) {
+  const jeu = new Chess(); coups.forEach(s => jeu.move(s));
+  installerPartie({mode: 'ordi', jeu, niv, moi, aide, adv: NIVEAUX[niv].nom});
+  sauverOrdi(); if (jeu.turn() !== moi) repondre();
+}
+async function repondre() {
+  const p = P, debut = performance.now(), fen = p.jeu.fen();
+  try {
+    const u = await coupOrdinateur(fen, p.niv);
+    await pause(Math.max(0, 600 + Math.random() * 700 - (performance.now() - debut)));
+    if (P !== p || p.finie || p.jeu.fen() !== fen) return;
+    toc(jouerUci(p.jeu, u).captured); dessiner(); sauverOrdi(); finOrdi();
+  } catch (e) { if (e.message !== 'arret' && P === p) etat("L'ordinateur n'a pas pu démarrer. Recharge la page pour réessayer."); }
+}
+function finOrdi() {
+  const j = P.jeu; if (!j.game_over()) return false;
+  if (j.in_checkmate()) terminer(autre(j.turn()), 'mat');
+  else terminer(null, j.in_stalemate() ? 'pat' : j.insufficient_material() ? 'matériel insuffisant' : j.in_threefold_repetition() ? 'répétition' : '50 coups');
+  return true;
+}
+function terminerOrdi(p, gagnant) {
+  stock.effacer('encours');
+  if (p.aide) return null;
+  const n = reglages.niveau, avant = Math.round(n.elo), s = gagnant ? +(gagnant === p.moi) : .5;
+  n.elo = Math.max(100, n.elo + (n.n < 10 ? 60 : 24) * (s - 1 / (1 + 10 ** ((NIVEAUX[p.niv].elo - n.elo) / 400)))); n.n++; sauverReglages();
+  return [avant, Math.round(n.elo)];
+}
+
+/* ---------- En ligne ---------- */
+async function rejoindre(id) {
+  if (P?.id === id) return;
+  const flux = new AbortController(); let p = null, complet = false; rejoindre.id = id;
+  for (let attente = 1000; !flux.signal.aborted && !p?.finie && rejoindre.id === id;) {
+    try {
+      await lichess.flux('/api/board/game/stream/' + id, o => {
+        attente = 1000;
+        if (o.type === 'gameFull') {
+          if (!p) {
+            const moi = o.white.id === lichess.compte.id ? 'w' : 'b', J = c => c === 'w' ? o.white : o.black, a = J(autre(moi));
+            const e = j => j.rating ? j.rating + (j.provisional ? ' ?' : '') : '';
+            p = {mode: 'ligne', id, jeu: new Chess(), moi, adv: a.name || (a.aiLevel ? 'Ordinateur' : 'Anonyme'), advElo: e(a), moiElo: e(J(moi)), classee: o.rated, temps: {w: 0, b: 0}, inc: (o.clock?.increment || 0) / 1000, depuis: performance.now()};
+            fermerFenetres(); installerPartie(p); p.flux = flux; toc(true);
+          }
+          appliquer(o.state);
+        } else if (o.type === 'gameState') appliquer(o);
+        else if (o.type === 'opponentGone' && P === p) proposerVictoire(p, o);
+      }, {signal: flux.signal});
+    } catch (e) { if (flux.signal.aborted) return; if (e.statut === 404 || e.statut === 401) break; if (e.statut === 429) attente = 60000; }
+    if (p && (P !== p || p.finie)) return;
+    if (p) etat('Connexion perdue, on se reconnecte…');
+    await pause(attente); attente = Math.min(attente * 2, 15000);
+  }
+  if (rejoindre.id === id) rejoindre.id = null;
+}
+function appliquer(s) {
+  const p = P; if (!p || p.mode !== 'ligne' || p.finie) return;
+  const l = s.moves ? s.moves.split(' ') : [], miens = p.jeu.history({verbose: true}).map(uci); p.dernier = s;
+  /* Un état envoyé juste avant la réception de mon coup ne doit pas l'effacer. */
+  const enRetard = p.envoi && l.length < p.envoi && l.every((u, i) => u === miens[i]);
+  if (!enRetard) {
+    p.envoi = 0; p.temps = {w: s.wtime / 1000, b: s.btime / 1000}; p.depuis = performance.now();
+    if (l.join() !== miens.join()) {
+      const suite = l.length === miens.length + 1 && miens.every((u, i) => u === l[i]);
+      let m; if (suite) m = jouerUci(p.jeu, l[l.length - 1]); else { p.jeu.reset(); l.forEach(u => m = jouerUci(p.jeu, u)); }
+      if (m) toc(m.captured);
+    }
+    clearInterval(p.gone); dessiner();
+  }
+  const offre = p.moi === 'w' ? s.bdraw : s.wdraw;
+  if (offre && !p.offre) offrir(`${p.adv} propose la nulle.`, 'Accepter', oui => lichess.action(p.id, 'draw/' + (oui ? 'yes' : 'no')));
+  else if (!offre && p.offre) $('offre').hidden = true;
+  p.offre = offre;
+  if (!['created', 'started'].includes(s.status)) {
+    const g = s.winner ? s.winner[0] : null;
+    terminer(g, {mate: 'mat', resign: 'abandon', outoftime: 'temps', timeout: 'départ', draw: 'accord', stalemate: 'pat', aborted: 'annulée', noStart: 'annulée', cheat: 'triche'}[s.status] || 'fin');
+  }
+}
+function offrir(texte, oui, action) {
+  etat(texte); $('offre').hidden = false; $('offre-oui').textContent = oui;
+  const f = r => async () => { $('offre').hidden = true; try { await action(r); } catch { etat("Ça n'a pas marché, réessaie."); } };
+  $('offre-oui').onclick = f(true); $('offre-non').onclick = f(false);
+}
+function proposerVictoire(p, o) {
+  clearInterval(p.gone);
+  if (!o.gone) { $('offre').hidden = true; return dessiner(); }
+  let n = o.claimWinInSeconds ?? 0;
+  const f = () => { if (P !== p || p.finie) return clearInterval(p.gone);
+    if (n > 0) etat(`${p.adv} est parti. Victoire possible dans ${n--} s.`);
+    else { clearInterval(p.gone); offrir(`${p.adv} est parti.`, 'Prendre la victoire', oui => oui && lichess.action(p.id, 'claim-victory')); } };
+  p.gone = setInterval(f, 1000); f();
+}
+
+/* ---------- Fin de partie ---------- */
+const POURQUOI = {mat: 'Échec et mat', abandon: 'par abandon', temps: 'au temps', 'départ': "l'adversaire est parti", pat: 'pat', accord: "d'un commun accord", 'répétition': 'position répétée trois fois', 'matériel insuffisant': 'plus assez de pièces pour mater'};
+async function terminer(gagnant, fin) {
+  const p = P; if (!p || p.finie) return;
+  p.finie = true; clearInterval(p.tic); clearInterval(p.gone); pPartie.jeu = null; $('offre').hidden = true; fermerFenetres(); dessiner();
+  const coups = p.jeu.history(), moi = p.mode === 'ligne' ? lichess.compte?.nom || 'Toi' : reglages.prenom || 'Toi';
+  if (fin === 'annulée' || coups.length < 2) {
+    if (p.mode === 'ordi') stock.effacer('encours');
+    etat('Partie annulée.'); await informer('Partie annulée', "Elle s'est arrêtée avant de vraiment commencer. Elle ne compte pas."); if (P === p) aller('accueil'); return;
+  }
+  const res = !gagnant ? 0 : gagnant === p.moi ? 1 : -1;
+  const titre = res > 0 ? (fin === 'mat' ? 'Échec et mat, bravo !' : `Victoire ${fin === 'départ' ? '!' : (POURQUOI[fin] || '') + ' !'}`) : res < 0 ? (fin === 'mat' ? 'Échec et mat' : `Partie perdue ${POURQUOI[fin] || ''}`) : 'Partie nulle';
+  etat(titre);
+  let elo = p.mode === 'ordi' ? terminerOrdi(p, gagnant) : null;
+  const e = {id: p.id || 'ordi-' + Date.now(), date: Date.now(), source: p.mode === 'ordi' ? 'Ordinateur' : 'Lichess', blanc: p.moi === 'w' ? moi : p.adv, noir: p.moi === 'b' ? moi : p.adv,
+    eloB: parseInt(p.moi === 'w' ? p.moiElo : p.advElo) || undefined, eloN: parseInt(p.moi === 'b' ? p.moiElo : p.advElo) || undefined, moi: p.moi, res: res === 0 ? '1/2-1/2' : gagnant === 'w' ? '1-0' : '0-1', fin, coups, elo};
+  const g = ajouterPartie(e);
+  $('f-titre').textContent = titre;
+  $('f-texte').textContent = res > 0 ? 'Tu peux être fier de cette partie.' : res < 0 ? 'Il y a sûrement de bons coups à toi là-dedans. On regarde ensemble ?' : `${maj(POURQUOI[fin] || 'match nul')}. Joli combat.`;
+  const montrerElo = () => $('f-elo').textContent = g.elo ? `${p.mode === 'ordi' ? 'Niveau estimé : ' : ''}${g.elo[0]} → ${g.elo[1]} (${g.elo[1] < g.elo[0] ? '−' : '+'}${Math.abs(g.elo[1] - g.elo[0])})` : '';
+  montrerElo();
+  if (p.mode === 'ligne') (async () => {
+    for (let i = 0; i < 3 && p.classee; i++) { /* Lichess calcule le classement juste après la fin. */
+      await pause(1000 + i * 1500);
+      try { const j = (await lichess.bilanElo(p.id))[p.moi === 'w' ? 'white' : 'black']; if (j.ratingDiff != null) { g.elo = [j.rating, j.rating + j.ratingDiff]; sauverParties(); montrerElo(); break; } } catch {}
+    }
+    try { await lichess.actualiser(); } catch {} if (!$('accueil').hidden) accueil();
+  })();
+  await pause(fin === 'mat' ? 1300 : 400);
+  if (P !== p) return;
+  const r = await demander('d-fin');
+  if (P !== p) return; /* une nouvelle partie a commencé entre-temps */
+  r === 'bilan' ? ouvrirBilan(g) : aller('accueil');
+}
+
+$('abandon').onclick = async () => {
+  const p = P; if (!p || p.finie || await demander('d-abandon') !== 'ok' || P !== p || p.finie) return;
+  if (p.mode === 'ordi') return terminer(autre(p.moi), 'abandon');
+  try { await lichess.action(p.id, p.jeu.history().length < 2 ? 'abort' : 'resign'); } catch { etat("Ça n'a pas marché, réessaie."); }
+};
+$('nulle').onclick = async () => {
+  const p = P; if (!p || p.finie) return;
+  if (p.mode === 'ordi') {
+    moteur.arreter(); p.aide = true;
+    if (p.jeu.turn() === p.moi) p.jeu.undo(); p.jeu.undo();
+    dessiner(); sauverOrdi(); if (p.jeu.turn() !== p.moi) repondre(); return;
+  }
+  try { await lichess.action(p.id, 'draw/yes'); etat('Nulle proposée. Tu peux continuer à jouer.'); } catch { etat("Ça n'a pas marché, réessaie."); }
+};

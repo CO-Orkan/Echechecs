@@ -1,0 +1,9 @@
+# Licences des éléments utilisés
+
+- **Stockfish.js 17.1**, version « lite single » (`moteur/`) : GPLv3, texte joint. Code source : https://github.com/nmrugg/stockfish.js (paquet npm `stockfish` 17.1.0), d'après https://github.com/official-stockfish/Stockfish
+- **Pièces** (`pieces/`) : jeu « cburnett » de Colin M.L. Burnett, GPLv2 ou ultérieure, recoloré pour ce projet. Source : https://github.com/lichess-org/lila/tree/master/public/piece/cburnett
+- **chess.js 0.10.3** (`vendor/`) : règles du jeu, licence BSD (voir `vendor/chess.js-LICENSE`).
+- **Fraunces** et **Nunito Sans** (`polices/`) : SIL Open Font License 1.1 (textes joints).
+- Les formules de chances de gain et de précision sont celles publiées par Lichess : https://lichess.org/page/accuracy
+
+Cette application n'est affiliée ni à Lichess, ni à Chess.com.

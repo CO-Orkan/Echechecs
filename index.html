@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://lichess.org https://api.chess.com; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2c4a3b">
+<meta name="description" content="Jouer aux échecs et comprendre ses parties, gratuitement et sans publicité.">
+<title>Échec et Libre</title>
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <button class="marque" data-aller="accueil"><img src="pieces/wN.svg" alt=""><span>Échec et Libre</span></button>
+  <button id="installer" class="discret" hidden>Installer</button>
+  <button class="discret" data-aller="reglages">Réglages</button>
+</header>
+
+<main id="accueil" class="ecran">
+  <section class="bienvenue">
+    <h1 id="bonjour">Bonjour</h1>
+    <p class="intro">On joue&nbsp;?</p>
+    <div class="choix">
+      <button class="grand principal" id="b-jouer"><img src="pieces/wK.svg" alt=""><span><b>Jouer</b><small>Contre un vrai joueur, en ligne</small></span></button>
+      <button class="grand" id="b-ordi"><img src="pieces/bN.svg" alt=""><span><b>Contre l'ordinateur</b><small id="s-ordi"></small></span></button>
+      <button class="grand" data-aller="mes-parties"><img src="pieces/bR.svg" alt=""><span><b>Mes parties</b><small>Les revoir et les comprendre</small></span></button>
+      <button class="grand" data-aller="exercices"><img src="pieces/wB.svg" alt=""><span><b>Rejouer mes erreurs</b><small id="s-exos"></small></span></button>
+    </div>
+    <div class="niveau-chiffres elo" id="mon-elo" hidden><div><strong id="elo-n"></strong><span id="elo-t"></span></div><svg id="progression" viewBox="0 0 220 60" aria-hidden="true"></svg></div>
+  </section>
+  <section class="derniere">
+    <div class="cadre"><div id="p-accueil" class="plateau"></div></div>
+    <p><span id="t-derniere"></span> <button class="lien" id="revoir" hidden>La revoir</button></p>
+  </section>
+</main>
+
+<main id="partie" class="ecran" hidden>
+  <h1 class="invisible">Partie en cours</h1>
+  <div class="joueur adv"><img alt=""><div><b id="adv-nom"></b><span id="adv-info"></span></div><time id="h-adv"></time></div>
+  <div class="cadre jeu"><div id="p-partie" class="plateau"></div></div>
+  <div class="joueur moi"><img alt=""><div><b id="moi-nom"></b><span id="moi-info" class="elo"></span></div><time id="h-moi"></time></div>
+  <div class="feuille"><p id="etat" aria-live="polite"></p><div id="offre" hidden><button id="offre-oui" class="principal">Accepter</button><button id="offre-non">Refuser</button></div><ol id="coups"></ol></div>
+  <div class="actions"><button id="nulle"></button><button id="abandon">Abandonner</button></div>
+</main>
+
+<main id="mes-parties" class="ecran etroit" hidden>
+  <h1>Mes parties</h1>
+  <div class="import"><button class="principal" id="b-chesscom">Récupérer mes parties Chess.com</button><button id="b-pgn">Coller une partie</button></div>
+  <p id="etat-import" aria-live="polite"></p>
+  <div id="liste"></div>
+</main>
+
+<main id="bilan" class="ecran" hidden>
+  <div class="b-titre"><h1 id="b-h1"></h1><p><span id="b-sous"></span> <span id="b-elo" class="elo gain"></span></p></div>
+  <div class="b-plateau">
+    <div class="cadre"><div id="p-bilan" class="plateau"></div></div>
+    <div class="navig"><button id="debut" aria-label="Début de la partie">⏮</button><button id="prec" aria-label="Coup précédent">◀</button><button id="suiv" aria-label="Coup suivant">▶</button><button id="fin" aria-label="Fin de la partie">⏭</button></div>
+  </div>
+  <div class="b-texte">
+    <div class="commentaire" aria-live="polite"><h2 id="c-titre"></h2><p id="c-texte"></p><progress id="avance" max="1" hidden></progress></div>
+    <div id="b-detail">
+      <h2 class="petit">Les moments forts</h2><div id="moments"></div>
+      <h2 class="petit">Qui avait l'avantage&nbsp;?</h2><svg id="courbe" viewBox="0 0 600 150" role="img" aria-label="Courbe de l'avantage au fil des coups"></svg>
+      <p class="precision" id="precision"></p>
+    </div>
+    <div class="b-actions"><button id="approfondir">Analyser plus en détail</button><button id="supprimer">Supprimer la partie</button></div>
+  </div>
+</main>
+
+<main id="exercices" class="ecran" hidden>
+  <div class="b-titre"><h1>Rejouer mes erreurs</h1><p id="x-sous"></p></div>
+  <div class="b-plateau"><div class="cadre"><div id="p-exo" class="plateau"></div></div></div>
+  <div class="b-texte">
+    <div class="commentaire" aria-live="polite"><h2 id="x-titre"></h2><p id="x-texte"></p></div>
+    <div class="b-actions"><button id="x-solution">Voir la solution</button><button id="x-suite" class="principal">Suivant</button></div>
+  </div>
+</main>
+
+<main id="reglages" class="ecran etroit" hidden>
+  <h1>Réglages</h1>
+  <section><h2>Toi</h2><label class="champ">Ton prénom<input id="r-prenom" maxlength="30" autocomplete="off"></label>
+    <label class="bascule"><input type="checkbox" id="r-elo"><i></i>Afficher les classements</label>
+    <label class="bascule"><input type="checkbox" id="r-son"><i></i>Son des pièces</label></section>
+  <section><h2>Jeu en ligne</h2><p id="r-lichess"></p><button id="r-connexion"></button></section>
+  <section><h2>Sauvegarde</h2><p>Tes parties et tes exercices restent sur cet appareil. Pour les emporter sur un autre, enregistre une copie ici puis ouvre-la là-bas.</p>
+    <div class="import"><button id="r-exporter">Enregistrer une copie</button><button id="r-importer">Ouvrir une copie</button><input type="file" id="r-fichier" accept=".json,application/json" hidden></div></section>
+  <section><h2>À propos</h2><p>Gratuit, sans publicité et sans pistage. Le jeu en ligne passe par <a href="https://lichess.org" target="_blank" rel="noopener">Lichess</a>, une association à but non lucratif. L'analyse utilise <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a>, un logiciel libre. Cette application n'est affiliée ni à Lichess, ni à Chess.com. <a href="LICENCES.txt" target="_blank">Licences</a></p></section>
+</main>
+
+<dialog id="d-prenom"><form method="dialog"><h2>Bienvenue&nbsp;!</h2><label class="champ">Comment t'appelles-tu&nbsp;?<input id="prenom" maxlength="30" autocomplete="off"></label><div class="bas"><button class="principal" value="ok">C'est parti</button></div></form></dialog>
+
+<dialog id="d-lichess"><form method="dialog"><h2>Jouer en ligne</h2><p>Tes adversaires viennent de Lichess, un site d'échecs gratuit et sans publicité. Il te faut un compte, une seule fois. Ensuite, tout se passe ici.</p>
+  <div class="bas colonne"><button class="principal" value="ok">J'ai un compte, me connecter</button><button value="creer">Créer un compte gratuit</button><button value="non">Plus tard</button></div></form></dialog>
+
+<dialog id="d-jouer"><form method="dialog">
+  <h2>Nouvelle partie</h2>
+  <fieldset><legend>Contre qui&nbsp;?</legend><div class="options"><label><input type="radio" name="qui" value="hasard" checked><span>Un joueur en ligne</span></label><label><input type="radio" name="qui" value="ami"><span>Un ami</span></label></div>
+    <label class="champ" id="c-ami" hidden>Son pseudo Lichess<input id="ami" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30"></label></fieldset>
+  <fieldset><legend>Temps par joueur</legend><div class="options"><label><input type="radio" name="temps" value="10+0" checked><span>10 min</span></label><label><input type="radio" name="temps" value="15+10"><span>15 min<small>+10 s par coup</small></span></label><label><input type="radio" name="temps" value="30+0"><span>30 min</span></label></div></fieldset>
+  <fieldset><legend>Type de partie</legend><div class="options"><label><input type="radio" name="type" value="classee" checked><span>Classée</span></label><label><input type="radio" name="type" value="amicale"><span>Amicale</span></label></div></fieldset>
+  <div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Jouer</button></div>
+</form></dialog>
+
+<dialog id="d-ordi"><form method="dialog">
+  <h2>Quel adversaire&nbsp;?</h2>
+  <fieldset><legend class="invisible">Niveau</legend><div class="options colonne"><label><input type="radio" name="niv" value="debutant"><span>Le Débutant<small>Fait des erreurs, idéal pour se détendre</small></span></label><label><input type="radio" name="niv" value="flaneur" checked><span>Le Flâneur<small>Joue correctement, laisse des chances</small></span></label><label><input type="radio" name="niv" value="club"><span>Le Joueur de club<small>Solide, punit les étourderies</small></span></label><label><input type="radio" name="niv" value="competiteur"><span>Le Compétiteur<small>Calcule bien, demande de la rigueur</small></span></label><label><input type="radio" name="niv" value="maitre"><span>Le Maître<small>Pour les jours de grande forme</small></span></label></div></fieldset>
+  <fieldset><legend>Tes pièces</legend><div class="options"><label><input type="radio" name="camp" value="w" checked><span>Blancs</span></label><label><input type="radio" name="camp" value="b"><span>Noirs</span></label><label><input type="radio" name="camp" value="x"><span>Au hasard</span></label></div></fieldset>
+  <div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Jouer</button></div>
+</form></dialog>
+
+<dialog id="d-attente"><form method="dialog"><img class="berce" src="pieces/wN.svg" alt=""><h2 id="a-titre"></h2><p id="a-texte"></p><div class="bas"><button value="non">Annuler</button></div></form></dialog>
+<dialog id="d-defi"><form method="dialog"><h2 id="df-titre"></h2><p id="df-texte"></p><div class="bas"><button value="non">Refuser</button><button class="principal" value="ok">Accepter</button></div></form></dialog>
+<dialog id="d-reprendre"><form method="dialog"><h2>Tu as une partie en cours</h2><p id="rp-texte"></p><div class="bas"><button value="neuve">Nouvelle partie</button><button class="principal" value="ok">Reprendre</button></div></form></dialog>
+<dialog id="d-abandon"><form method="dialog"><h2>Abandonner la partie&nbsp;?</h2><div class="bas"><button value="ok">Abandonner</button><button class="principal" value="non">Continuer à jouer</button></div></form></dialog>
+<dialog id="d-supprimer"><form method="dialog"><h2>Supprimer cette partie&nbsp;?</h2><p>Elle disparaîtra de cet appareil. Tes exercices sont conservés.</p><div class="bas"><button value="ok">Supprimer</button><button class="principal" value="non">Garder</button></div></form></dialog>
+<dialog id="d-promotion"><form method="dialog"><h2>Ton pion devient…</h2><div class="promo"><button value="q" aria-label="Dame"><img alt=""></button><button value="r" aria-label="Tour"><img alt=""></button><button value="b" aria-label="Fou"><img alt=""></button><button value="n" aria-label="Cavalier"><img alt=""></button></div></form></dialog>
+<dialog id="d-fin"><form method="dialog"><h2 id="f-titre"></h2><p id="f-texte"></p><p id="f-elo" class="elo gain"></p><div class="bas"><button value="accueil">Accueil</button><button class="principal" value="bilan">Voir le bilan</button></div></form></dialog>
+<dialog id="d-info"><form method="dialog"><h2 id="i-titre"></h2><p id="i-texte"></p><div class="bas"><button class="principal" value="ok">D'accord</button></div></form></dialog>
+<dialog id="d-chesscom"><form method="dialog"><h2>Tes parties Chess.com</h2><label class="champ">Ton pseudo Chess.com<input id="pseudo" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"></label><p class="note">Pas besoin de mot de passe : on lit seulement tes parties publiques.</p><div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Récupérer</button></div></form></dialog>
+<dialog id="d-pgn"><form method="dialog"><h2>Coller une partie</h2><label class="champ">La partie, au format PGN<textarea id="pgn" rows="6" spellcheck="false"></textarea></label><fieldset><legend>Tu jouais</legend><div class="options"><label><input type="radio" name="pgn-camp" value="w" checked><span>Les Blancs</span></label><label><input type="radio" name="pgn-camp" value="b"><span>Les Noirs</span></label></div></fieldset><div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Ajouter</button></div></form></dialog>
+
+<script src="vendor/chess.js"></script>
+<script src="js/base.js"></script>
+<script src="js/plateau.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/explications.js"></script>
+<script src="js/analyse.js"></script>
+<script src="js/lichess.js"></script>
+<script src="js/partie.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
