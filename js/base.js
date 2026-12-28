@@ -11,7 +11,7 @@ const stock = {
 };
 
 /* Journal de connexion, gardé sur l'appareil : aide à comprendre une panne. Ne jamais y écrire de jeton ni de code. */
-const VERSION = '7';
+const VERSION = '8';
 function noter(t) { stock.ecrire('journal', [...stock.lire('journal', []), new Date().toLocaleTimeString('fr') + ' ' + t].slice(-60)); }
 addEventListener('error', e => noter('Erreur : ' + e.message));
 addEventListener('unhandledrejection', e => noter('Erreur : ' + (e.reason?.message || e.reason)));

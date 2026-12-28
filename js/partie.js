@@ -43,6 +43,7 @@ function dessiner() {
   l.innerHTML = t;
   const vu = l.querySelector('[aria-current]');
   if (vu) { const a = vu.getBoundingClientRect(), b = l.getBoundingClientRect(); l.scrollTop += a.top - b.top - (b.height - a.height) / 2; l.scrollLeft += a.left - b.left - (b.width - a.width) / 2; }
+  afficherPrises(h.slice(0, n), fen);
   $('j-prec').disabled = !n; $('j-suiv').disabled = n === h.length;
   const aMoi = P.jeu.turn() === P.moi && !P.finie;
   document.querySelector('.moi').classList.toggle('trait', aMoi); document.querySelector('.adv').classList.toggle('trait', !aMoi && !P.finie);
@@ -51,6 +52,21 @@ function dessiner() {
   else if (!P.finie) etat((P.jeu.in_check() ? 'Échec ! ' : '') + (aMoi ? (h.length ? 'À toi de jouer.' : `À toi de jouer, avec les ${P.moi === 'w' ? 'Blancs' : 'Noirs'}.`) : `${P.adv} réfléchit…`));
   if (P.mode === 'ordi') $('nulle').disabled = !h.some(m => m.color === P.moi);
   pendules();
+}
+/* Les pièces prises par chaque joueur, et l'avance de celui qui a le plus de matériel sur l'échiquier. */
+const VALEUR = {p: 1, n: 3, b: 3, r: 5, q: 9}, NOMS_PRISES = {p: 'pion', n: 'cavalier', b: 'fou', r: 'tour', q: 'dame'};
+function afficherPrises(coups, fen) {
+  let avance = 0; for (const c of fen.split(' ')[0]) { const v = VALEUR[c.toLowerCase()]; if (v) avance += c < 'a' ? v : -v; }
+  for (const [id, camp] of [['moi-prises', P.moi], ['adv-prises', autre(P.moi)]]) {
+    const prises = coups.filter(m => m.color === camp && m.captured).map(m => m.captured), a = camp === 'w' ? avance : -avance, dit = [];
+    let t = '';
+    for (const k in VALEUR) {
+      const nb = prises.filter(x => x === k).length; if (!nb) continue;
+      dit.push(`${nb} ${NOMS_PRISES[k]}${nb > 1 ? 's' : ''}`);
+      t += `<span class="lot">${`<img src="${imagePiece(autre(camp) + k.toUpperCase())}" alt="">`.repeat(nb)}</span>`;
+    }
+    $(id).innerHTML = (dit.length ? `<span class="invisible">Pièces prises : ${dit.join(', ')}.</span>` : '') + t + (a > 0 ? `<b title="Avance en points">+${a}</b>` : '');
+  }
 }
 /* Regarder en arrière sans rien changer à la partie : les pendules continuent. */
 function revoir(n) {
