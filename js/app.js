@@ -8,7 +8,7 @@ function aller(nom) {
   if (nom !== 'partie') quitterPartie();
   if (nom !== 'bilan') { if (analyseEnCours) { analyseEnCours = null; moteur.arreter(); } }
   document.querySelectorAll('.ecran').forEach(e => e.hidden = e.id !== nom);
-  ({accueil, 'mes-parties': listerParties, exercices: exoSuivant, reglages: afficherReglages})[nom]?.();
+  ({accueil, 'mes-parties': listerParties, exercices: exoSuivant, reglages: afficherReglages, amis: afficherAmis})[nom]?.();
   scrollTo(0, 0);
 }
 document.querySelectorAll('[data-aller]').forEach(b => b.onclick = async () => {
@@ -35,7 +35,7 @@ function accueil() {
   $('elo-n').textContent = c ? c.elo + (c.incertain ? ' ?' : '') : Math.round(reglages.niveau.elo);
   $('elo-t').textContent = c ? (!c.parties ? 'Classement de départ en Rapide' : c.incertain ? 'en Rapide, encore provisoire' : c.elo >= c.record ? 'en Rapide, ton record' : `en Rapide, record ${c.record}`) : "Niveau estimé contre l'ordinateur";
   if (l.length > 1) { const a = Math.min(...l), z = Math.max(...l, a + 20), pt = l.map((v, i) => [6 + i * 208 / (l.length - 1), 52 - (v - a) / (z - a) * 44]);
-    $('progression').innerHTML = `<path d="M${pt.map(p => p.join(' ')).join('L')}" fill="none" stroke="#2c4a3b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pt.at(-1)[0]}" cy="${pt.at(-1)[1]}" r="5" fill="#9a6a1c"/>`; } else $('progression').innerHTML = '';
+    $('progression').innerHTML = `<path d="M${pt.map(p => p.join(' ')).join('L')}" fill="none" style="stroke:var(--actif)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pt.at(-1)[0]}" cy="${pt.at(-1)[1]}" r="5" style="fill:var(--laiton)"/>`; } else $('progression').innerHTML = '';
   const d = parties.find(p => resultat(p) > 0) || parties[0]; $('revoir').hidden = !d;
   if (d) {
     const pos = positions(d), f = pos.at(-1); pAccueil.orienter(d.moi); pAccueil.afficher(f.fen, {trace: f.m ? [f.m.from, f.m.to] : []});
@@ -52,14 +52,16 @@ $('b-ordi').onclick = async () => {
 document.querySelectorAll('input[name=qui]').forEach(i => i.onchange = () => { $('c-ami').hidden = choisi('qui') !== 'ami'; if (choisi('qui') === 'ami') $('ami').focus(); });
 
 /* ---------- Jouer en ligne ---------- */
-async function connexion() {
+async function connexion(apres) {
   if (!crypto.subtle) return informer('Connexion impossible ici', "L'application doit être ouverte depuis une adresse sécurisée (https) pour se connecter à Lichess.");
   const r = await demander('d-lichess');
-  if (r === 'creer') { open('https://lichess.org/signup', '_blank', 'noopener'); return connexion(); }
-  if (r === 'ok') await lichess.connecter();
+  if (r === 'creer') { open('https://lichess.org/signup', '_blank', 'noopener'); return connexion(apres); }
+  if (r === 'ok') await lichess.connecter(apres);
 }
-$('b-jouer').onclick = async () => {
+$('b-jouer').onclick = () => nouvellePartie();
+async function nouvellePartie(nom) {
   if (!lichess.jeton) return connexion();
+  document.querySelector(`input[name=qui][value=${nom ? 'ami' : 'hasard'}]`).checked = true; $('c-ami').hidden = !nom; if (nom) $('ami').value = nom;
   if (await demander('d-jouer') !== 'ok') return;
   const ami = choisi('qui') === 'ami' && $('ami').value.trim(), [min, inc] = choisi('temps').split('+').map(Number), classee = choisi('type') === 'classee';
   if (choisi('qui') === 'ami' && !ami) return informer('Il manque le pseudo', "Écris le pseudo Lichess de ton ami pour lui envoyer un défi.");
@@ -81,7 +83,7 @@ $('b-jouer').onclick = async () => {
     }
   })();
   await attente; if (echec) informer(...echec);
-};
+}
 const defis = new Set();
 async function evenement(e) {
   noter('Événement ' + e.type + (e.game ? ` ${e.game.speed}, compatible : ${e.game.compat?.board ?? '?'}` : ''));
@@ -145,8 +147,8 @@ async function ouvrirBilan(p, options) {
   B.moments.forEach(m => { const b = document.createElement('button'), t = document.createElement('b'); t.textContent = numero(m.i) + fr(B.pts[m.i].m.san); b.append(m.nom, t); b.onclick = () => montrer(m.i); $('moments').append(b); });
   if (!B.moments.some(m => m.alerte)) { const t = document.createElement('p'); t.textContent = 'Aucune grosse erreur de ta part. Très propre !'; $('moments').append(t); }
   const moiHaut = p.moi === 'w', y = g => 142 - g * 1.34;
-  $('courbe').innerHTML = `<path fill="#f3dfb8" d="M${X(0)} 150${B.pts.map(q => `L${X(q.i)} ${y(q.g)}`).join('')}V150Z"/><path d="M0 75H600" stroke="#a9713f" stroke-dasharray="4 5"/>` +
-    B.moments.map(m => `<circle cx="${X(m.i)}" cy="${y(B.pts[m.i].g)}" r="6" fill="${m.alerte ? '#c4571b' : '#2f7d4f'}" stroke="#fff8e8" stroke-width="2"/>`).join('') + `<g id="curseur"><path d="M0 0V150" stroke="#9a6a1c" stroke-width="2"/><circle id="point" r="5" fill="#fff8e8" stroke="#2b1b10" stroke-width="2"/></g>`;
+  $('courbe').innerHTML = `<path style="fill:var(--courbe-b)" d="M${X(0)} 150${B.pts.map(q => `L${X(q.i)} ${y(q.g)}`).join('')}V150Z"/><path d="M0 75H600" style="stroke:var(--courbe-axe)" stroke-dasharray="4 5"/>` +
+    B.moments.map(m => `<circle cx="${X(m.i)}" cy="${y(B.pts[m.i].g)}" r="6" style="fill:var(--${m.alerte ? 'joue' : 'mieux'});stroke:var(--courbe-pt)" stroke-width="2"/>`).join('') + `<g id="curseur"><path d="M0 0V150" style="stroke:var(--laiton)" stroke-width="2"/><circle id="point" r="5" fill="#fff" stroke="#111" stroke-width="2"/></g>`;
   $('precision').textContent = `En clair, les Blancs${moiHaut ? ' (toi)' : ''} ; en sombre, les Noirs${moiHaut ? '' : ' (toi)'}. Précision : ${B.precision.moi ?? '–'} % pour toi, ${B.precision.adv ?? '–'} % pour ${nomme(adversaire(p))}.`;
   montrer(B.moments[0]?.i ?? 0);
 }
@@ -157,7 +159,7 @@ function montrer(i) {
   pBilan.afficher(q.fleches ? q.avant : q.fen, {trace: q.fleches ? [] : q.trace, fleches: q.fleches});
   if (!analyseEnCours) {
     $('c-titre').textContent = i ? numero(i) + fr(q.m.san) + (q.titre && !q.titre.startsWith(fr(q.m.san)) ? ' : ' + q.titre[0].toLowerCase() + q.titre.slice(1) : q.titre ? q.titre.slice(fr(q.m.san).length) : '') : 'La position de départ';
-    $('c-texte').textContent = i ? (q.texte || '') + (q.fleches ? ' (Orange : le coup joué. Vert : le meilleur.)' : '') : 'Avance coup par coup, ou choisis un moment fort.';
+    $('c-texte').textContent = i ? (q.texte || '') + (q.fleches ? ` (${theme === 'unlock' ? 'Rose' : 'Orange'} : le coup joué. Vert : le meilleur.)` : '') : 'Avance coup par coup, ou choisis un moment fort.';
   }
   [...$('moments').querySelectorAll('button')].forEach((b, k) => b.setAttribute('aria-pressed', B.moments[k].i === i));
   $('debut').disabled = $('prec').disabled = !i; $('fin').disabled = $('suiv').disabled = i === B.pts.length - 1;
@@ -203,11 +205,13 @@ $('x-solution').onclick = () => {
 /* ---------- Réglages ---------- */
 function afficherReglages() {
   $('r-journal').textContent = stock.lire('journal', []).join('\n') || 'Rien pour le moment.';
+  document.querySelector(`input[name=theme][value=${theme}]`).checked = true;
   $('r-prenom').value = reglages.prenom; $('r-elo').checked = reglages.elo; $('r-son').checked = reglages.son;
   $('r-lichess').textContent = lichess.jeton ? `Connecté à Lichess sous le nom ${lichess.compte?.nom || '…'}.` : 'Connecte un compte Lichess gratuit pour affronter de vrais joueurs.'; $('r-connexion').textContent = lichess.jeton ? 'Se déconnecter' : 'Se connecter à Lichess';
 }
 $('r-prenom').onchange = e => { reglages.prenom = e.target.value.trim(); sauverReglages(); };
 $('r-elo').onchange = e => { reglages.elo = e.target.checked; sauverReglages(); document.body.classList.toggle('sans-elo', !reglages.elo); };
+document.querySelectorAll('input[name=theme]').forEach(i => i.onchange = () => { reglages.theme = i.value; sauverReglages(); appliquerTheme(i.value); });
 $('r-son').onchange = e => { reglages.son = e.target.checked; sauverReglages(); toc(); };
 $('r-connexion').onclick = async () => { if (lichess.jeton) { await lichess.deconnecter(); afficherReglages(); } else connexion(); };
 $('r-exporter').onclick = () => {
@@ -235,8 +239,9 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); $('installer'
   if (location.protocol === 'file:') return informer('Presque !', "Pour que tout fonctionne, ouvre l'application avec « lancer.bat ».");
   navigator.serviceWorker?.register('sw.js').catch(() => {}); navigator.storage?.persist?.();
   let neuf = false;
-  if (new URLSearchParams(location.search).has('state')) { $('s-jouer').textContent = 'Connexion à Lichess en cours…'; try { neuf = await lichess.finirConnexion(); if (!neuf) informer('Connexion annulée', "Tu n'es pas connecté à Lichess. Tu peux réessayer quand tu veux."); } catch (e) { informer('Connexion impossible', `Lichess n'a pas répondu comme prévu. Réessaie dans un instant. (Détail : ${e.statut || ''} ${e.message})`); } accueil(); }
+  if (new URLSearchParams(location.search).has('state')) { $('s-jouer').textContent = 'Connexion à Lichess en cours…'; try { neuf = await lichess.finirConnexion(); if (!neuf) informer('Connexion annulée', lichess.jeton ? "Rien n'a changé : tu restes connecté comme avant." : "Tu n'es pas connecté à Lichess. Tu peux réessayer quand tu veux."); } catch (e) { informer('Connexion impossible', `Lichess n'a pas répondu comme prévu. Réessaie dans un instant. (Détail : ${e.statut || ''} ${e.message})`); } accueil(); }
   if (!reglages.prenom && !neuf && !document.querySelector('dialog[open]') && !stock.lire('vu', 0)) { await demander('d-prenom'); reglages.prenom = $('prenom').value.trim(); sauverReglages(); stock.ecrire('vu', 1); accueil(); }
   if (lichess.jeton) { try { await lichess.actualiser(); if (!$('accueil').hidden) accueil(); } catch (e) { if (e.statut === 401) { lichess.oublier(); accueil(); } } if (lichess.jeton) lichess.ecouter(evenement); }
-  if (neuf) { await informer('Connexion réussie !', `Tu es connecté à Lichess${lichess.compte ? ' sous le nom ' + lichess.compte.nom : ''}. Choisis maintenant ta partie.`); $('b-jouer').click(); }
+  if (neuf === 'amis') aller('amis');
+  else if (neuf) { await informer('Connexion réussie !', `Tu es connecté à Lichess${lichess.compte ? ' sous le nom ' + lichess.compte.nom : ''}. Choisis maintenant ta partie.`); $('b-jouer').click(); }
 })();

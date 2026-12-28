@@ -1,0 +1,47 @@
+/* Les deux autres thèmes. Le thème « Moderne » est celui de style.css. */
+@font-face{font-family:Orbitron;src:url(polices/orbitron.woff2) format("woff2");font-weight:400 900}
+@font-face{font-family:"JetBrains Mono";src:url(polices/jetbrains-mono.woff2) format("woff2");font-weight:400 800}
+@font-face{font-family:"Hanken Grotesk";src:url(polices/hanken-grotesk.woff2) format("woff2");font-weight:100 900}
+
+/* ==================== UNLØCK : d'après la charte de la gamme ==================== */
+[data-theme=unlock]{color-scheme:dark;font-size:16px;
+--table:#05050a;--papier:#0c0c18;--encre:#e6f7ff;--doux:#8ba1bd;--feutre:#fcee0a;--feutre2:#fcee0a;--sur-feutre:#05050a;--actif:#00f0ff;--sur-actif:#05050a;--trait:#00f0ff38;--laiton:#00f0ff;
+--clair:#1c4468;--fonce:#0d1830;--titre:Orbitron,"JetBrains Mono",sans-serif;--texte:"JetBrains Mono",Consolas,monospace;
+--panneau:#0c0c18c7;--champ:#0000008c;--champ-trait:#00f0ff55;--filet:#00f0ff1f;--vert:#39ff88;--rouge:#ff2a6d;--urgent:#ff2a6d;--mieux:#39ff88;--joue:#ff2a6d;
+--fond:radial-gradient(ellipse 60% 40% at 15% 0%,#b026ff47,transparent 70%),radial-gradient(ellipse 50% 40% at 90% 10%,#00f0ff2e,transparent 70%),radial-gradient(ellipse 70% 50% at 50% 110%,#ff2a6d40,transparent 70%),#05050a;
+--cadre:linear-gradient(135deg,#00f0ff,#0c0c18 35%,#0c0c18 65%,#ff2a6d);--cadre-ombre:0 0 34px #00f0ff26;--grain:linear-gradient(transparent,transparent);--coord-f:#7fb4d6;--coord-c:#a9d8f2;
+--trace:#fcee0a4d;--choisie:#00f0ff66;--cible:#00f0ffb0;--piece-ombre:drop-shadow(0 0 3px #000c);
+--courbe-n:#0a0f1e;--courbe-b:#00a9c4;--courbe-axe:#fcee0a99;--courbe-pt:#e6f7ff;--dialogue-ombre:none;--voile:#05050ad9;--coupe:12px}
+[data-theme=unlock] body::before{content:"";position:fixed;z-index:-1;left:-50%;right:-50%;bottom:0;height:95%;pointer-events:none;background:linear-gradient(#ff2a6d73 1px,transparent 1px) 0 0/60px 60px,linear-gradient(90deg,#ff2a6d73 1px,transparent 1px) 0 0/60px 60px;transform:perspective(700px) rotateX(66deg);transform-origin:bottom;-webkit-mask:linear-gradient(to top,#000 10%,transparent 90%);mask:linear-gradient(to top,#000 10%,transparent 90%)}
+[data-theme=unlock] body{overflow-x:clip}
+[data-theme=unlock] :is(button,.joueur,.commentaire,.ligne,#reglages section,.options span,dialog,.champ input,.champ textarea,#courbe){border-radius:0}
+[data-theme=unlock] :is(.grand,.commentaire,#reglages section,.joueur,dialog,.ligne){clip-path:polygon(var(--coupe) 0,100% 0,100% calc(100% - var(--coupe)),calc(100% - var(--coupe)) 100%,0 100%,0 var(--coupe));box-shadow:none}
+[data-theme=unlock] :is(.commentaire,#reglages section,dialog){--coupe:14px;border:1px solid transparent;background:linear-gradient(var(--papier),var(--papier)) padding-box,linear-gradient(135deg,#00f0ff,#00f0ff22 35%,#ff2a6d22 65%,#ff2a6d) border-box}
+[data-theme=unlock] :is(h1,h2){font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+[data-theme=unlock] h1{text-shadow:0 0 18px #00f0ff8c;font-size:clamp(1.5rem,3vw,2.1rem)!important;overflow-wrap:anywhere}[data-theme=unlock] #accueil h1{font-size:clamp(1.8rem,4vw,3rem)!important}
+[data-theme=unlock] h2{color:#00f0ff;font-size:1.05rem!important;line-height:1.35}[data-theme=unlock] dialog h2{font-size:1.2rem!important}
+[data-theme=unlock] .marque{font-size:1rem;letter-spacing:.06em;text-transform:uppercase}[data-theme=unlock] .marque span::after{content:"//";color:#ff2a6d;text-shadow:0 0 10px #ff2a6d}
+[data-theme=unlock] .grand b{font-size:1.12rem;letter-spacing:.06em;text-transform:uppercase;font-weight:750}[data-theme=unlock] .grand small{font-size:.86rem}
+[data-theme=unlock] .principal{font-weight:800;box-shadow:0 0 26px #fcee0a40}[data-theme=unlock] .principal:hover{filter:brightness(1.1)}
+[data-theme=unlock] .intro::before{content:">_ ";color:#ff2a6d}[data-theme=unlock] .intro{font-size:1.1rem}
+[data-theme=unlock] #etat:not(.revue){font-size:1rem;font-weight:650}[data-theme=unlock] #moments b{font-size:1rem}[data-theme=unlock] :is(time,.niveau-chiffres strong){font-size:1.6rem;font-weight:700}
+[data-theme=unlock] .options :checked+span{box-shadow:inset 0 0 18px #ffffff55}
+[data-theme=unlock] .joueur.trait{border-color:#00f0ff;background:#062430}
+[data-theme=unlock] .cadre{border-radius:0;padding:clamp(4px,.7vw,8px)}[data-theme=unlock] .bascule i,[data-theme=unlock] .bascule i::after{border-radius:0}[data-theme=unlock] .bascule i::after{background:#e6f7ff}
+[data-theme=unlock] :focus-visible{outline-offset:-4px}[data-theme=unlock] .principal:focus-visible,[data-theme=unlock] .options :focus-visible+span{outline-color:#ff2a6d}
+[data-theme=unlock] ::selection{background:#ff2a6d;color:#05050a}
+
+/* ==================== Contemporain : gris minéral, encre bleue, bordeaux ==================== */
+[data-theme=contemporain]{
+--table:#eceff2;--papier:#ffffff;--encre:#17202e;--doux:#55606f;--feutre:#7a1f3d;--feutre2:#651731;--sur-feutre:#ffffff;--actif:#1f3350;--sur-actif:#ffffff;--trait:#cdd5dd;--laiton:#7a1f3d;
+--clair:#e6ecf1;--fonce:#8399ae;--titre:"Hanken Grotesk",sans-serif;--texte:"Hanken Grotesk",sans-serif;
+--panneau:#ffffffb8;--champ:#ffffff;--champ-trait:#8491a0;--filet:#d5dce3;--vert:#1d6b52;--rouge:#7a1f3d;--urgent:#b3123f;--mieux:#1f7a5c;--joue:#c2571a;
+--fond:linear-gradient(160deg,#f5f7f9,#e3e8ed);--cadre:#ffffff;--cadre-ombre:0 0 0 1px #d5dce3,0 24px 50px -28px #17202e73;--grain:linear-gradient(transparent,transparent);--coord-f:#f4f7f9;--coord-c:#5d7389;
+--trace:#d8b04a80;--choisie:#7a1f3d59;--cible:#1f3350a0;--piece-ombre:drop-shadow(0 1px 1px #17202e4d);
+--courbe-n:#1f3350;--courbe-b:#dfe6ec;--courbe-axe:#8399ae;--courbe-pt:#ffffff;--dialogue-ombre:0 30px 80px #17202e66;--voile:#17202e8c}
+[data-theme=contemporain] :is(h1,h2,.grand b,.marque,time,.niveau-chiffres strong,#etat){letter-spacing:-.02em}
+[data-theme=contemporain] h1{font-weight:300;letter-spacing:-.035em}[data-theme=contemporain] :is(h2,.grand b,#etat){font-weight:600}[data-theme=contemporain] time{font-weight:400}
+[data-theme=contemporain] .grand{border-radius:4px;box-shadow:none;padding-block:.62rem}[data-theme=contemporain] :is(button,.joueur,.commentaire,.ligne,.options span,.champ input,.champ textarea,#courbe){border-radius:4px}[data-theme=contemporain] :is(#reglages section,dialog){border-radius:6px}
+[data-theme=contemporain] .cadre{border-radius:4px;padding:clamp(6px,.9vw,12px)}
+@media(max-width:480px){[data-theme=unlock] .marque{font-size:.74rem;letter-spacing:0;white-space:normal;text-align:left;line-height:1.25}[data-theme=unlock] .discret{font-size:.8rem;padding:.3rem}}
+[data-theme=unlock] :is(#c-titre,#x-titre){text-transform:none}

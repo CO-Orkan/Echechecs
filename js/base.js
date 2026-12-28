@@ -11,12 +11,12 @@ const stock = {
 };
 
 /* Journal de connexion, gardé sur l'appareil : aide à comprendre une panne. Ne jamais y écrire de jeton ni de code. */
-const VERSION = '5';
+const VERSION = '6';
 function noter(t) { stock.ecrire('journal', [...stock.lire('journal', []), new Date().toLocaleTimeString('fr') + ' ' + t].slice(-60)); }
 addEventListener('error', e => noter('Erreur : ' + e.message));
 addEventListener('unhandledrejection', e => noter('Erreur : ' + (e.reason?.message || e.reason)));
 
-const reglages = Object.assign({prenom: '', elo: true, son: true, chesscom: '', niveau: {elo: 1000, n: 0}}, stock.lire('reglages', {}));
+const reglages = Object.assign({prenom: '', elo: true, son: true, theme: 'moderne', chesscom: '', niveau: {elo: 1000, n: 0}}, stock.lire('reglages', {}));
 const sauverReglages = () => stock.ecrire('reglages', reglages);
 
 /* Parties enregistrées, la plus récente en premier. Si la place manque, les plus anciennes partent. */
@@ -67,3 +67,9 @@ addEventListener('error', e => {
   $('bonjour').textContent = 'Il manque un morceau';
   document.querySelector('.intro').textContent = `Le fichier ${f} n'a pas pu être chargé. Si tu utilises un bloqueur de publicités, autorise cette page puis recharge-la.`;
 }, true);
+
+/* Entrée dans un champ valide le bouton principal (sinon le navigateur choisit le premier, « Retour »). */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || !e.target.matches?.('dialog input')) return;
+  const b = e.target.closest('dialog').querySelector('.principal'); if (b) { e.preventDefault(); b.click(); }
+});

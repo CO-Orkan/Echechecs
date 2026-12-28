@@ -34,7 +34,7 @@ class Plateau {
       const i = libres.findIndex(([, p]) => p.type === type);
       let p;
       if (i >= 0) p = libres.splice(i, 1)[0][1];
-      else { p = {type, el: document.createElement('div')}; p.el.className = 'piece ' + (type[0] === 'w' ? 'blanc' : 'noir'); p.el.style.backgroundImage = `url(pieces/${type}.svg)`; this.el.append(p.el); }
+      else { p = {type, el: document.createElement('div')}; p.el.className = 'piece ' + (type[0] === 'w' ? 'blanc' : 'noir'); p.el.dataset.type = type; p.el.style.backgroundImage = `url(${imagePiece(type)})`; this.el.append(p.el); }
       this.placer(p.el, c); neuf.set(c, p);
     }
     libres.forEach(([, p]) => p.el.remove());
@@ -56,9 +56,9 @@ class Plateau {
     this.el.querySelector('.fleches')?.remove();
     if (!liste.length) return;
     const t = liste.map(([a, b, genre]) => {
-      const coul = genre === 'mieux' ? '#2f7d4f' : '#c4571b';
+      const coul = `var(--${genre === 'mieux' ? 'mieux' : 'joue'})`;
       const [x1, y1] = this.xy(a).map(v => v + .5), [x2, y2] = this.xy(b).map(v => v + .5), l = Math.hypot(x2-x1, y2-y1), u = (x2-x1)/l, v = (y2-y1)/l, bx = x2 - u*.38, by = y2 - v*.38;
-      return `<g fill="${coul}" stroke="${coul}" opacity=".88"><path d="M${x1} ${y1}L${bx} ${by}" stroke-width=".17" stroke-linecap="round"/><path stroke="none" d="M${x2} ${y2}L${bx - v*.25} ${by + u*.25}L${bx + v*.25} ${by - u*.25}Z"/></g>`;
+      return `<g style="fill:${coul};stroke:${coul}" opacity=".88"><path d="M${x1} ${y1}L${bx} ${by}" stroke-width=".17" stroke-linecap="round"/><path stroke="none" d="M${x2} ${y2}L${bx - v*.25} ${by + u*.25}L${bx + v*.25} ${by - u*.25}Z"/></g>`;
     }).join('');
     this.el.insertAdjacentHTML('beforeend', `<svg class="fleches" viewBox="0 0 8 8">${t}</svg>`);
   }

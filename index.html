@@ -12,11 +12,14 @@
 <link rel="apple-touch-icon" href="icones/icone-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css">
+<script src="js/theme.js"></script>
 </head>
 <body>
 <header>
   <button class="marque" data-aller="accueil"><img src="pieces/wN.svg" alt=""><span>Échec et Libre</span></button>
   <button id="installer" class="discret" hidden>Installer</button>
+  <button class="discret" data-aller="amis">Amis</button>
   <button class="discret" data-aller="reglages">Réglages</button>
 </header>
 
@@ -80,11 +83,22 @@
   </div>
 </main>
 
+<main id="amis" class="ecran etroit" hidden>
+  <h1>Mes amis</h1>
+  <p id="etat-amis" aria-live="polite"></p>
+  <div class="import"><button id="b-autoriser" class="principal" hidden></button><button id="b-ajouter-ami" hidden>Ajouter un ami</button></div>
+  <div id="liste-amis"></div>
+</main>
+
 <main id="reglages" class="ecran etroit" hidden>
   <h1>Réglages</h1>
   <section><h2>Toi</h2><label class="champ">Ton prénom<input id="r-prenom" maxlength="30" autocomplete="off"></label>
     <label class="bascule"><input type="checkbox" id="r-elo"><i></i>Afficher les classements</label>
     <label class="bascule"><input type="checkbox" id="r-son"><i></i>Son des pièces</label></section>
+  <section><h2>Apparence</h2><div class="options themes" role="radiogroup" aria-label="Thème">
+    <label><input type="radio" name="theme" value="moderne"><span><i class="ap ap-m"></i>Moderne<small>Bois chaleureux</small></span></label>
+    <label><input type="radio" name="theme" value="unlock"><span><i class="ap ap-u"></i>UNLØCK<small>Néons cyberpunk</small></span></label>
+    <label><input type="radio" name="theme" value="contemporain"><span><i class="ap ap-c"></i>Contemporain<small>Sobre et élégant</small></span></label></div></section>
   <section><h2>Jeu en ligne</h2><p id="r-lichess"></p><button id="r-connexion"></button></section>
   <section><h2>Sauvegarde</h2><p>Tes parties et tes exercices restent sur cet appareil. Pour les emporter sur un autre, enregistre une copie ici puis ouvre-la là-bas.</p>
     <div class="import"><button id="r-exporter">Enregistrer une copie</button><button id="r-importer">Ouvrir une copie</button><input type="file" id="r-fichier" accept=".json,application/json" hidden></div></section>
@@ -120,6 +134,7 @@
 <dialog id="d-supprimer"><form method="dialog"><h2>Supprimer cette partie&nbsp;?</h2><p>Elle disparaîtra de cet appareil. Tes exercices sont conservés.</p><div class="bas"><button value="ok">Supprimer</button><button class="principal" value="non">Garder</button></div></form></dialog>
 <dialog id="d-promotion"><form method="dialog"><h2>Ton pion devient…</h2><div class="promo"><button value="q" aria-label="Dame"><img alt=""></button><button value="r" aria-label="Tour"><img alt=""></button><button value="b" aria-label="Fou"><img alt=""></button><button value="n" aria-label="Cavalier"><img alt=""></button></div></form></dialog>
 <dialog id="d-fin"><form method="dialog"><h2 id="f-titre"></h2><p id="f-texte"></p><p id="f-elo" class="elo gain"></p><div class="bas"><button value="accueil">Accueil</button><button class="principal" value="bilan">Voir le bilan</button></div></form></dialog>
+<dialog id="d-ami"><form method="dialog"><h2>Ajouter un ami</h2><label class="champ">Son pseudo Lichess<input id="nouvel-ami" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30"></label><div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Ajouter</button></div></form></dialog>
 <dialog id="d-info"><form method="dialog"><h2 id="i-titre"></h2><p id="i-texte"></p><div class="bas"><button class="principal" value="ok">D'accord</button></div></form></dialog>
 <dialog id="d-chesscom"><form method="dialog"><h2>Tes parties Chess.com</h2><label class="champ">Ton pseudo Chess.com<input id="pseudo" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"></label><p class="note">Pas besoin de mot de passe : on lit seulement tes parties publiques.</p><div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Récupérer</button></div></form></dialog>
 <dialog id="d-pgn"><form method="dialog"><h2>Coller une partie</h2><label class="champ">La partie, au format PGN<textarea id="pgn" rows="6" spellcheck="false"></textarea></label><fieldset><legend>Tu jouais</legend><div class="options"><label><input type="radio" name="pgn-camp" value="w" checked><span>Les Blancs</span></label><label><input type="radio" name="pgn-camp" value="b"><span>Les Noirs</span></label></div></fieldset><div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Ajouter</button></div></form></dialog>
@@ -131,6 +146,7 @@
 <script src="js/explications.js"></script>
 <script src="js/relecture.js"></script>
 <script src="js/lichess.js"></script>
+<script src="js/amis.js"></script>
 <script src="js/partie.js"></script>
 <script src="js/app.js"></script>
 </body>

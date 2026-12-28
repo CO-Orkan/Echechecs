@@ -6,17 +6,18 @@ const lichess = {
   jeton: stock.lire('jeton', null), compte: stock.lire('compte', null),
   async appel(chemin, {corps, ...o} = {}) {
     const r = await fetch(LICHESS + chemin, {signal: AbortSignal.timeout(15000), ...o, method: o.method || (corps ? 'POST' : 'GET'), body: corps && new URLSearchParams(corps), headers: {Accept: 'application/json', ...(this.jeton && {Authorization: 'Bearer ' + this.jeton}), ...o.headers}});
-    if (chemin !== '/api/stream/event' || !r.ok) noter(`${o.method || (corps ? 'POST' : 'GET')} ${chemin.split('?')[0]} : ${r.status}`);
+    if (!/^\/api\/(stream\/event|users\/status)/.test(chemin) || !r.ok) noter(`${o.method || (corps ? 'POST' : 'GET')} ${chemin.split('?')[0]} : ${r.status}`);
     if (r.ok) return r;
     let detail = ''; try { const j = await r.json(); detail = typeof j.error === 'string' ? j.error : ''; } catch {}
     throw Object.assign(new Error(detail || 'Lichess ' + r.status), {statut: r.status});
   },
-  async connecter() {
+  /* apres : écran à rouvrir au retour. */
+  async connecter(apres) {
     const b64 = t => btoa(String.fromCharCode(...new Uint8Array(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const secret = b64(crypto.getRandomValues(new Uint8Array(48))), etat = b64(crypto.getRandomValues(new Uint8Array(16)));
-    noter(`Départ vers Lichess, clé gardée : ${stock.ecrire('oauth', {secret, etat}) ? 'oui' : 'NON'}`);
+    noter(`Départ vers Lichess, clé gardée : ${stock.ecrire('oauth', {secret, etat, apres}) ? 'oui' : 'NON'}`);
     const defi = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)));
-    location.href = LICHESS + '/oauth?' + new URLSearchParams({response_type: 'code', client_id: 'echec-et-libre', redirect_uri: this.retour(), code_challenge_method: 'S256', code_challenge: defi, scope: 'board:play challenge:read challenge:write', state: etat});
+    location.href = LICHESS + '/oauth?' + new URLSearchParams({response_type: 'code', client_id: 'echec-et-libre', redirect_uri: this.retour(), code_challenge_method: 'S256', code_challenge: defi, scope: 'board:play challenge:read challenge:write follow:read follow:write', state: etat});
   },
   retour: () => location.origin + location.pathname,
   /* Au retour de Lichess. Rend true si on vient de se connecter. */
@@ -26,11 +27,13 @@ const lichess = {
     noter(`Retour de Lichess : code ${q.has('code') ? 'reçu' : 'absent'}, clé ${o ? 'retrouvée' : 'PERDUE'}, état ${o && q.get('state') === o.etat ? 'valide' : 'DIFFÉRENT'}${q.has('error') ? ', erreur ' + q.get('error') : ''}`);
     if (q.has('error') && q.get('error') !== 'access_denied') throw new Error(q.get('error_description') || q.get('error'));
     if (!q.has('code') || !o || q.get('state') !== o.etat) return false;
-    const r = await (await this.appel('/api/token', {corps: {grant_type: 'authorization_code', code: q.get('code'), code_verifier: o.secret, redirect_uri: this.retour(), client_id: 'echec-et-libre'}})).json();
+    const ancien = this.jeton; this.jeton = null; let r;
+    try { r = await (await this.appel('/api/token', {corps: {grant_type: 'authorization_code', code: q.get('code'), code_verifier: o.secret, redirect_uri: this.retour(), client_id: 'echec-et-libre'}})).json(); } catch (e) { this.jeton = ancien; throw e; }
+    if (ancien) this.appel('/api/token', {method: 'DELETE', headers: {Authorization: 'Bearer ' + ancien}}).catch(() => {});
     this.jeton = r.access_token; stock.ecrire('jeton', this.jeton);
     /* La connexion est acquise : si le profil tarde, on le redemandera plus tard. */
     try { await this.actualiser(); } catch {}
-    return true;
+    return o.apres || 'jouer';
   },
   oublier() { this.jeton = this.compte = null; stock.effacer('jeton'); stock.effacer('compte'); this.ecoute?.abort(); },
   async deconnecter() { try { await this.appel('/api/token', {method: 'DELETE'}); } catch {} this.oublier(); },
@@ -61,6 +64,15 @@ const lichess = {
   },
   chercher: (min, inc, classee, signal) => lichess.flux('/api/board/seek', () => {}, {signal, corps: {rated: classee, time: min, increment: inc}}),
   defier: (nom, min, inc, classee, signal, surObjet) => lichess.flux('/api/challenge/' + encodeURIComponent(nom), surObjet, {signal, corps: {rated: classee, 'clock.limit': min * 60, 'clock.increment': inc, color: 'random', keepAliveStream: true}}),
+  async listerAmis() {
+    const l = []; await this.flux('/api/rel/following', u => { if (!u.disabled) l.push({id: u.id, nom: u.username, elo: u.perfs?.rapid?.games ? u.perfs.rapid.rating : null}); }, {signal: AbortSignal.timeout(20000)});
+    return l;
+  },
+  async presence(ids) {
+    const m = new Map(); for (let i = 0; i < ids.length; i += 100) for (const u of await (await this.appel('/api/users/status?ids=' + ids.slice(i, i + 100).join(','))).json()) m.set(u.id, u);
+    return m;
+  },
+  suivre: nom => lichess.appel('/api/rel/follow/' + encodeURIComponent(nom), {method: 'POST'}),
   repondreDefi: (id, oui) => lichess.appel(`/api/challenge/${id}/${oui ? 'accept' : 'decline'}`, {method: 'POST'}),
   action: (id, quoi) => lichess.appel(`/api/board/game/${id}/${quoi}`, {method: 'POST'}),
   async bilanElo(id) { return (await (await lichess.appel(`/game/export/${id}?moves=false`)).json()).players; },

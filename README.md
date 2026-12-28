@@ -32,6 +32,8 @@ Du HTML, du CSS et du JavaScript, sans étape de construction. L'analyse est fai
 | `js/moteur.js` | Stockfish et les niveaux de l'ordinateur |
 | `js/relecture.js` | Bilan, exercices, import |
 | `js/explications.js` | Les explications en français |
+| `js/amis.js` | Les amis Lichess |
+| `js/theme.js`, `themes.css` | Les trois thèmes graphiques |
 | `js/plateau.js` | L'échiquier |
 | `js/app.js` | Les écrans |
 | `sw.js` | Le mode hors ligne |

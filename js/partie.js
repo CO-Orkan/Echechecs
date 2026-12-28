@@ -4,7 +4,7 @@ let P = null; /* {mode, jeu, moi, adv, id, temps, ...} */
 const pPartie = new Plateau($('p-partie'), async (de, vers, promo) => {
   const cette = P, fen = P?.jeu.fen(); let p;
   if (promo) {
-    $('d-promotion').querySelectorAll('button').forEach(b => b.firstChild.src = `pieces/${P.moi}${b.value.toUpperCase()}.svg`);
+    $('d-promotion').querySelectorAll('button').forEach(b => b.firstChild.src = imagePiece(P.moi + b.value.toUpperCase()));
     if (!(p = await demander('d-promotion'))) return pPartie.afficher(fen, {trace: pPartie.trace});
   }
   if (P === cette && P && !P.finie && P.jeu.fen() === fen) monCoup({from: de, to: vers, promotion: p});
@@ -16,7 +16,7 @@ function installerPartie(p) {
   quitterPartie(); P = p;
   if (p.mode === 'ligne') { moteur.arreter(); garderEcran(); }
   pPartie.orienter(p.moi); pPartie.jeu = p.jeu; pPartie.fen = null;
-  document.querySelector('.adv img').src = `pieces/${autre(p.moi)}K.svg`; document.querySelector('.moi img').src = `pieces/${p.moi}K.svg`;
+  document.querySelector('.adv img').src = imagePiece(autre(p.moi) + 'K'); document.querySelector('.moi img').src = imagePiece(p.moi + 'K');
   $('adv-nom').textContent = p.adv; $('adv-info').textContent = p.mode === 'ordi' ? 'Ordinateur' : p.advElo; $('adv-info').classList.toggle('elo', p.mode === 'ligne');
   $('moi-nom').textContent = reglages.prenom || 'Toi'; $('moi-info').textContent = p.moiElo || '';
   $('h-adv').hidden = $('h-moi').hidden = !p.temps; $('offre').hidden = true;
