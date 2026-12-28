@@ -59,12 +59,9 @@ function afficherPrises(coups, fen) {
   let avance = 0; for (const c of fen.split(' ')[0]) { const v = VALEUR[c.toLowerCase()]; if (v) avance += c < 'a' ? v : -v; }
   for (const [id, camp] of [['moi-prises', P.moi], ['adv-prises', autre(P.moi)]]) {
     const prises = coups.filter(m => m.color === camp && m.captured).map(m => m.captured), a = camp === 'w' ? avance : -avance, dit = [];
-    let t = '';
-    for (const k in VALEUR) {
-      const nb = prises.filter(x => x === k).length; if (!nb) continue;
-      dit.push(`${nb} ${NOMS_PRISES[k]}${nb > 1 ? 's' : ''}`);
-      t += `<span class="lot">${`<img src="${imagePiece(autre(camp) + k.toUpperCase())}" alt="">`.repeat(nb)}</span>`;
-    }
+    for (const k in VALEUR) { const nb = prises.filter(x => x === k).length; if (nb) dit.push(`${nb} ${NOMS_PRISES[k]}${nb > 1 ? 's' : ''}`); }
+    /* Dans l'ordre où elles ont été prises. */
+    const t = prises.map(k => `<span class="prise"><img src="${imagePiece(autre(camp) + k.toUpperCase())}" alt=""></span>`).join('');
     $(id).innerHTML = (dit.length ? `<span class="invisible">Pièces prises : ${dit.join(', ')}.</span>` : '') + t + (a > 0 ? `<b title="Avance en points">+${a}</b>` : '');
   }
 }

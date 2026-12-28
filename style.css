@@ -169,8 +169,8 @@ summary{cursor:pointer;font-weight:650;min-height:48px;display:flex;align-items:
 @media(max-width:380px){.marque span{display:none}}
 .marque img{border-radius:9px}
 .joueur{container-type:inline-size}
-.prises{--t:25px;--pas:10px;display:flex;align-items:center;height:var(--t);margin:.1rem 0 0 -3px;white-space:nowrap}
-.prises .lot{display:flex}.joueur .prises img{width:var(--t);height:var(--t)}.prises .lot img+img{margin-left:calc(var(--pas) - var(--t))}
+.prises{--t:25px;display:flex;align-items:center;height:var(--t);margin:.1rem 0 0 -3px;white-space:nowrap}
+.prises .prise{flex:0 1 var(--t);min-width:0}.prises .prise:nth-last-child(1 of .prise),.prises b{flex-shrink:0}.joueur .prises img{display:block;width:var(--t);height:var(--t);max-width:none}
 .joueur .prises b{font-size:.95rem;line-height:1;margin-left:.2rem}
-@container(max-width:370px){.prises{--t:18px;--pas:6px;margin-top:0}.joueur .prises b{font-size:.85rem}}
-@container(max-width:290px){.joueur>img{display:none}.prises{--t:16px;--pas:4px}.joueur time{font-size:1.5rem}}
+@container(max-width:370px){.prises{--t:18px;margin-top:0}.joueur .prises b{font-size:.85rem}}
+@container(max-width:290px){.joueur>img{display:none}.prises{--t:16px}.joueur time{font-size:1.5rem}}
