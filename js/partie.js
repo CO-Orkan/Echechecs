@@ -30,16 +30,39 @@ async function garderEcran() { try { verrou = await navigator.wakeLock.request('
 document.addEventListener('visibilitychange', () => { if (!document.hidden && enLigne()) garderEcran(); });
 
 function dessiner() {
-  const h = P.jeu.history({verbose: true}), d = h[h.length - 1], l = $('coups');
-  pPartie.afficher(P.jeu.fen(), {trace: d ? [d.from, d.to] : []});
-  let t = ''; for (let i = 0; i < h.length; i += 2) t += `<li><i>${i / 2 + 1}.</i><span>${fr(h[i].san)}</span><span>${h[i + 1] ? fr(h[i + 1].san) : ''}</span></li>`;
-  l.innerHTML = t; l.scrollTop = l.scrollHeight; l.scrollLeft = l.scrollWidth;
+  const h = P.jeu.history({verbose: true}), l = $('coups');
+  /* P.vue : nombre de coups affichés quand on regarde en arrière, null en direct. Un nouveau coup ramène au direct. */
+  if (P.nb !== h.length || P.finie) P.vue = null;
+  P.nb = h.length;
+  const passe = P.vue != null, n = passe ? P.vue : h.length, d = h[n - 1];
+  let fen = P.jeu.fen(); if (passe) { const j = new Chess(); h.slice(0, n).forEach(m => j.move(m)); fen = j.fen(); }
+  pPartie.jeu = passe || P.finie ? null : P.jeu;
+  pPartie.afficher(fen, {trace: d ? [d.from, d.to] : []}); pPartie.el.classList.toggle('passe', passe);
+  const c = i => h[i] ? `<button class="coup" data-n="${i + 1}"${i + 1 === n ? ' aria-current="true"' : ''}>${fr(h[i].san)}</button>` : '';
+  let t = ''; for (let i = 0; i < h.length; i += 2) t += `<li><i>${i / 2 + 1}.</i>${c(i)}${c(i + 1)}</li>`;
+  l.innerHTML = t;
+  const vu = l.querySelector('[aria-current]');
+  if (vu) { const a = vu.getBoundingClientRect(), b = l.getBoundingClientRect(); l.scrollTop += a.top - b.top - (b.height - a.height) / 2; l.scrollLeft += a.left - b.left - (b.width - a.width) / 2; }
+  $('j-prec').disabled = !n; $('j-suiv').disabled = n === h.length;
   const aMoi = P.jeu.turn() === P.moi && !P.finie;
   document.querySelector('.moi').classList.toggle('trait', aMoi); document.querySelector('.adv').classList.toggle('trait', !aMoi && !P.finie);
-  if (!P.finie) etat((P.jeu.in_check() ? 'Échec ! ' : '') + (aMoi ? (h.length ? 'À toi de jouer.' : `À toi de jouer, avec les ${P.moi === 'w' ? 'Blancs' : 'Noirs'}.`) : `${P.adv} réfléchit…`));
+  $('etat').classList.toggle('revue', passe);
+  if (passe) etat(`${n ? 'Tu revois ' + numero(n) + fr(d.san) : 'Tu revois le début'}. Touche l'échiquier pour revenir.`);
+  else if (!P.finie) etat((P.jeu.in_check() ? 'Échec ! ' : '') + (aMoi ? (h.length ? 'À toi de jouer.' : `À toi de jouer, avec les ${P.moi === 'w' ? 'Blancs' : 'Noirs'}.`) : `${P.adv} réfléchit…`));
   if (P.mode === 'ordi') $('nulle').disabled = !h.some(m => m.color === P.moi);
   pendules();
 }
+/* Regarder en arrière sans rien changer à la partie : les pendules continuent. */
+function revoir(n) {
+  if (!P || P.finie) return; const max = P.jeu.history().length; n = Math.max(0, Math.min(max, n));
+  const avant = P.vue ?? max; if (n === avant) return;
+  P.vue = n === max ? null : n; dessiner(); if (n > avant) toc();
+}
+const revoirPas = d => revoir((P?.vue ?? P?.jeu.history().length) + d);
+$('j-prec').onclick = () => revoirPas(-1); $('j-suiv').onclick = () => revoirPas(1);
+$('coups').onclick = e => { const b = e.target.closest('.coup'); if (b) revoir(+b.dataset.n); };
+$('p-partie').addEventListener('pointerdown', () => { if (P?.vue != null) revoir(Infinity); });
+addEventListener('keydown', e => { if ($('partie').hidden || document.querySelector('dialog[open]')) return; if (e.key === 'ArrowLeft') revoirPas(-1); if (e.key === 'ArrowRight') revoirPas(1); });
 const mmss = s => { s = Math.max(0, s); return s < 10 ? s.toFixed(1).replace('.', ',') : Math.floor(Math.ceil(s) / 60) + ':' + String(Math.ceil(s) % 60).padStart(2, '0'); };
 function pendules() {
   if (!P?.temps) return;
