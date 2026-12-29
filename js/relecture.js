@@ -71,27 +71,8 @@ function noterExo(e, reussi) {
 }
 
 /* ---------- Import ---------- */
-const FINS = {checkmated: 'mat', resigned: 'abandon', timeout: 'temps', abandoned: 'abandon', agreed: 'accord', repetition: 'répétition', stalemate: 'pat', insufficient: 'matériel insuffisant', '50move': '50 coups', timevsinsufficient: 'temps'};
 function lirePgn(pgn) {
   const j = new Chess();
   if (!j.load_pgn(pgn.trim().replace(/\r/g, ''), {sloppy: true}) || !j.history().length) return null;
   const h = j.header(); return {coups: j.history(), h, depart: h.FEN};
-}
-async function importerChesscom(pseudo) {
-  const obtenir = async u => {
-    const r = await fetch(u); if (r.status === 404) throw new Error('inconnu'); if (!r.ok) throw new Error('refus'); return r.json();
-  };
-  const {archives} = await obtenir(`https://api.chess.com/pub/player/${encodeURIComponent(pseudo.toLowerCase())}/games/archives`);
-  let l = [];
-  for (const u of archives.slice(-6).reverse()) { l = l.concat((await obtenir(u)).games.filter(g => g.rules === 'chess' && g.pgn).reverse()); if (l.length >= 30) break; }
-  let n = 0;
-  for (const g of l.slice(0, 30)) {
-    if (parties.some(p => p.id === g.url)) continue;
-    const r = lirePgn(g.pgn); if (!r || r.coups.length < 4) continue;
-    const moi = g.white.username.toLowerCase() === pseudo.toLowerCase() ? 'w' : 'b';
-    parties.push({id: g.url, date: g.end_time * 1000, source: 'Chess.com', blanc: g.white.username, noir: g.black.username, eloB: g.white.rating, eloN: g.black.rating, moi,
-      res: g.white.result === 'win' ? '1-0' : g.black.result === 'win' ? '0-1' : '1/2-1/2', fin: FINS[g.white.result === 'win' ? g.black.result : g.white.result], coups: r.coups, depart: r.depart});
-    n++; await pause(0);
-  }
-  sauverParties(); return n;
 }

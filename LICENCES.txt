@@ -7,4 +7,4 @@
 - **Noms d'ouvertures** (`js/ouvertures.js`) : lichess-org/chess-openings, domaine public (CC0), traduits pour ce projet. Source : https://github.com/lichess-org/chess-openings
 - Les formules de chances de gain et de précision sont celles publiées par Lichess : https://lichess.org/page/accuracy
 
-Cette application n'est affiliée ni à Lichess, ni à Chess.com.
+Cette application n'est pas affiliée à Lichess.

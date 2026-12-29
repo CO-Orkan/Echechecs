@@ -11,12 +11,13 @@ const stock = {
 };
 
 /* Journal de connexion, gardé sur l'appareil : aide à comprendre une panne. Ne jamais y écrire de jeton ni de code. */
-const VERSION = '11';
+const VERSION = '12';
 function noter(t) { stock.ecrire('journal', [...stock.lire('journal', []), new Date().toLocaleTimeString('fr') + ' ' + t].slice(-60)); }
 addEventListener('error', e => noter('Erreur : ' + e.message));
 addEventListener('unhandledrejection', e => noter('Erreur : ' + (e.reason?.message || e.reason)));
 
-const reglages = Object.assign({prenom: '', elo: true, son: true, theme: 'moderne', chesscom: '', emotes: true, alerte: true, confort: {}, niveau: {elo: 1000, n: 0}}, stock.lire('reglages', {}));
+const reglages = Object.assign({prenom: '', elo: true, son: true, theme: 'moderne', emotes: true, alerte: true, confort: {}, niveau: {elo: 1000, n: 0}}, stock.lire('reglages', {}));
+for (const k of Object.keys(reglages)) if (!['prenom', 'elo', 'son', 'theme', 'emotes', 'alerte', 'confort', 'niveau'].includes(k)) delete reglages[k]; /* anciens réglages */
 const sauverReglages = () => stock.ecrire('reglages', reglages);
 
 /* Parties enregistrées, la plus récente en premier. Si la place manque, les plus anciennes partent. */

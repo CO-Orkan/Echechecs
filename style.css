@@ -122,7 +122,7 @@ fieldset{border:0;padding:0;margin:0 0 1.1rem}legend{font-weight:700;margin-bott
 .bienvenue .grand{padding:.5rem 1.1rem}.bienvenue .grand img{width:52px}.bienvenue .niveau-chiffres{margin-top:1.3rem}
 .niveau-chiffres strong{display:block;font:600 2rem/1 var(--titre)}.niveau-chiffres span{font-size:.9rem;color:var(--doux)}
 .etroit{max-width:820px}.etroit h1{font-size:2.4rem;margin-bottom:1.2rem}
-.import{display:flex;flex-wrap:wrap;gap:.7rem}#etat-import{min-height:1.5em;margin:.7rem 0;color:var(--doux)}
+.import{display:flex;flex-wrap:wrap;gap:.7rem}
 .ligne{display:grid;grid-template-columns:5.2rem 1fr auto;align-items:center;gap:1rem;width:100%;text-align:left;margin-bottom:.5rem;padding:.6rem 1rem;font-weight:450}
 .ligne b{display:block;font-size:1.1rem;line-height:1.25;overflow-wrap:anywhere}.ligne small{color:var(--doux);font-size:.88rem}
 .ligne i{font-style:normal;font-weight:750;color:var(--doux)}.ligne i.r1{color:var(--vert)}.ligne i.r-1{color:var(--rouge)}.ligne em{font-style:normal;font-weight:650;white-space:nowrap}
@@ -219,3 +219,4 @@ html[data-contraste] :is(button,.options span){border-width:2px}html[data-contra
 /* Fenêtres hautes : les boutons restent visibles en bas. */
 :is(#d-ordi,#d-jouer){padding-bottom:0}:is(#d-ordi,#d-jouer) .bas{position:sticky;bottom:0;z-index:2;margin:0 -.3rem;padding:.7rem .3rem 1.1rem;background:var(--papier)}
 #d-ordi .colonne{gap:.4rem}#d-ordi .colonne span{min-height:46px;padding-block:.3rem}#d-ordi fieldset{margin-bottom:.8rem}
+#mes-parties .import{margin-bottom:1rem}

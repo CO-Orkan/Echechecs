@@ -123,24 +123,16 @@ async function evenement(e) {
 function listerParties() {
   if (parties.some(p => p.ouv == null)) nommerOuvertures().then(n => { if (n && !$('mes-parties').hidden) listerParties(); });
   const z = $('liste'); z.innerHTML = '';
-  if (!parties.length) { const p = document.createElement('p'); p.className = 'vide'; p.textContent = 'Tes parties apparaîtront ici. Joues-en une, ou récupère celles de Chess.com.'; z.append(p); }
+  if (!parties.length) { const p = document.createElement('p'); p.className = 'vide'; p.textContent = 'Tes parties apparaîtront ici. Joues-en une, ou colle une partie au format PGN.'; z.append(p); }
   for (const p of parties) {
     const b = document.createElement('button'), r = resultat(p); b.className = 'ligne';
     b.innerHTML = `<i class="r${r}"></i><span><b></b><small></small></span><em></em>`;
     b.querySelector('i').textContent = r > 0 ? 'Gagné' : r < 0 ? 'Perdu' : 'Nulle'; b.querySelector('b').textContent = adversaire(p);
-    b.querySelector('small').textContent = `${new Date(p.date).toLocaleDateString('fr', {day: 'numeric', month: 'long', year: 'numeric'})}, ${p.source}, ${Math.ceil(p.coups.length / 2)} coups`; if (p.ouv) { const o = document.createElement('small'); o.className = 'ouv'; o.textContent = p.ouv; b.querySelector('span').append(o); }
+    b.querySelector('small').textContent = `${new Date(p.date).toLocaleDateString('fr', {day: 'numeric', month: 'long', year: 'numeric'})}, ${['Lichess', 'Ordinateur', 'PGN'].includes(p.source) ? p.source : 'Importée'}, ${Math.ceil(p.coups.length / 2)} coups`; if (p.ouv) { const o = document.createElement('small'); o.className = 'ouv'; o.textContent = p.ouv; b.querySelector('span').append(o); }
     b.querySelector('em').textContent = p.precision?.moi != null ? p.precision.moi + ' %' : 'À analyser';
     b.onclick = () => ouvrirBilan(p); z.append(b);
   }
 }
-$('b-chesscom').onclick = async () => {
-  $('pseudo').value = reglages.chesscom; if (await demander('d-chesscom') !== 'ok') return;
-  const nom = $('pseudo').value.trim(); if (!nom) return;
-  $('etat-import').textContent = 'On récupère tes parties…'; $('b-chesscom').disabled = true;
-  try { const n = await importerChesscom(nom); reglages.chesscom = nom; sauverReglages(); $('etat-import').textContent = n ? `${n} partie${n > 1 ? 's ajoutées' : ' ajoutée'}.` : 'Rien de nouveau depuis la dernière fois.'; }
-  catch (e) { $('etat-import').textContent = e.message === 'inconnu' ? `Aucun joueur Chess.com ne s'appelle « ${nom} ».` : "Chess.com n'a pas répondu. Réessaie plus tard, ou colle une partie."; }
-  $('b-chesscom').disabled = false; if (!$('mes-parties').hidden) listerParties();
-};
 $('b-pgn').onclick = async () => {
   $('pgn').value = ''; if (await demander('d-pgn') !== 'ok') return;
   const r = lirePgn($('pgn').value); if (!r) return informer('Partie illisible', 'Vérifie que tu as copié tout le texte PGN de la partie.');
@@ -244,8 +236,8 @@ $('r-alerte').onchange = e => { reglages.alerte = e.target.checked; sauverReglag
 $('r-son').onchange = e => { reglages.son = e.target.checked; sauverReglages(); toc(); };
 $('r-connexion').onclick = async () => { if (lichess.jeton) { await lichess.deconnecter(); afficherReglages(); } else connexion(); };
 $('r-exporter').onclick = () => {
-  const {prenom, elo, son, chesscom, niveau} = reglages, a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({application: 'gambit', version: 1, reglages: {prenom, elo, son, chesscom, niveau}, parties, exos, problemes})], {type: 'application/json'}));
+  const {prenom, elo, son, niveau} = reglages, a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({application: 'gambit', version: 1, reglages: {prenom, elo, son, niveau}, parties, exos, problemes})], {type: 'application/json'}));
   a.download = `gambit-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };
 $('r-importer').onclick = () => $('r-fichier').click();

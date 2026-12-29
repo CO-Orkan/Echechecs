@@ -6,7 +6,7 @@ Jouer aux échecs et comprendre ses parties, en français, gratuitement et sans 
 
 - **Jouer en ligne** contre de vrais joueurs, avec un compte [Lichess](https://lichess.org) gratuit.
 - **Jouer contre l'ordinateur**, à cinq niveaux, avec ou sans pendule, même sans Internet.
-- **Revoir ses parties** : les siennes, celles de Chess.com (avec le pseudo) ou n'importe quel PGN.
+- **Revoir ses parties** : les siennes, ou n'importe quelle partie au format PGN.
 - **Comprendre** : un bilan expliqué avec des phrases, et des exercices tirés de ses propres erreurs.
 - **Un problème par jour**, fourni par Lichess, et une page de progrès calculée sur l'appareil.
 - **Des émotes** pendant la partie, sans chat libre.
@@ -20,7 +20,7 @@ Pour l'essayer depuis les sources, sous Windows, avec Python 3 : double-clique s
 
 ## Vie privée
 
-Pas de serveur, pas de pistage. Les parties et les réglages restent sur l'appareil. L'application ne contacte que Lichess (jeu en ligne, problème du jour) et Chess.com (import), et seulement si on s'en sert.
+Pas de serveur, pas de pistage. Les parties et les réglages restent sur l'appareil. L'application ne contacte que Lichess (jeu en ligne, problème du jour), et seulement si on s'en sert.
 
 ## Jeu loyal
 
@@ -45,4 +45,4 @@ Du HTML, du CSS et du JavaScript, sans étape de construction. L'analyse est fai
 
 ## Licence
 
-GPLv3 (voir `LICENSE`). Les éléments repris d'autres projets sont listés dans `LICENCES.txt`. Ce projet n'est affilié ni à Lichess, ni à Chess.com.
+GPLv3 (voir `LICENSE`). Les éléments repris d'autres projets sont listés dans `LICENCES.txt`. Ce projet n'est pas affilié à Lichess.

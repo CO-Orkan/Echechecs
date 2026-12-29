@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://lichess.org https://api.chess.com; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://lichess.org; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#2c4a3b">
 <meta name="description" content="Jouer aux échecs et comprendre ses parties, gratuitement et sans publicité.">
@@ -58,8 +58,7 @@
 
 <main id="mes-parties" class="ecran etroit" hidden>
   <h1>Mes parties</h1>
-  <div class="import"><button class="principal" id="b-chesscom">Récupérer mes parties Chess.com</button><button id="b-pgn">Coller une partie</button><button data-aller="progres">Mes progrès</button></div>
-  <p id="etat-import" aria-live="polite"></p>
+  <div class="import"><button class="principal" id="b-pgn">Coller une partie</button><button data-aller="progres">Mes progrès</button></div>
   <div id="liste"></div>
 </main>
 
@@ -130,7 +129,7 @@
   <section><h2>Sauvegarde</h2><p>Tes parties et tes exercices restent sur cet appareil. Pour les emporter sur un autre, enregistre une copie ici puis ouvre-la là-bas.</p>
     <div class="import"><button id="r-exporter">Enregistrer une copie</button><button id="r-importer">Ouvrir une copie</button><input type="file" id="r-fichier" accept=".json,application/json" hidden></div></section>
   <section><h2>En cas de panne</h2><p>Ce journal retrace les échanges avec Lichess. Il ne contient ni mot de passe ni code secret.</p><details><summary>Voir le journal</summary><pre id="r-journal"></pre></details></section>
-  <section><h2>À propos</h2><p>Gratuit, sans publicité et sans pistage. Le jeu en ligne passe par <a href="https://lichess.org" target="_blank" rel="noopener">Lichess</a>, une association à but non lucratif. L'analyse utilise <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a>, un logiciel libre. Cette application n'est affiliée ni à Lichess, ni à Chess.com. <a href="LICENCES.txt" target="_blank">Licences</a></p></section>
+  <section><h2>À propos</h2><p>Gratuit, sans publicité et sans pistage. Le jeu en ligne passe par <a href="https://lichess.org" target="_blank" rel="noopener">Lichess</a>, une association à but non lucratif. L'analyse utilise <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a>, un logiciel libre. Cette application n'est pas affiliée à Lichess. <a href="LICENCES.txt" target="_blank">Licences</a></p></section>
 </main>
 
 <dialog id="d-prenom"><form method="dialog"><h2>Bienvenue&nbsp;!</h2><label class="champ">Comment t'appelles-tu&nbsp;?<input id="prenom" maxlength="30" autocomplete="off"></label><div class="bas"><button class="principal" value="ok">C'est parti</button></div></form></dialog>
@@ -164,7 +163,6 @@
 <dialog id="d-fin"><form method="dialog"><h2 id="f-titre"></h2><p id="f-texte"></p><p id="f-elo" class="elo gain"></p><p id="f-ouv" class="ouv"></p><p id="f-propose" aria-live="polite"></p><div class="bas fin"><button id="f-revanche" value="revanche"></button><button class="principal" value="bilan">Voir le bilan</button><button id="f-autre" value="autre">Nouvel adversaire</button><button value="accueil">Accueil</button></div></form></dialog>
 <dialog id="d-ami"><form method="dialog"><h2>Ajouter un ami</h2><label class="champ">Son pseudo Lichess<input id="nouvel-ami" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30"></label><div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Ajouter</button></div></form></dialog>
 <dialog id="d-info"><form method="dialog"><h2 id="i-titre"></h2><p id="i-texte"></p><div class="bas"><button class="principal" value="ok">D'accord</button></div></form></dialog>
-<dialog id="d-chesscom"><form method="dialog"><h2>Tes parties Chess.com</h2><label class="champ">Ton pseudo Chess.com<input id="pseudo" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"></label><p class="note">Pas besoin de mot de passe : on lit seulement tes parties publiques.</p><div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Récupérer</button></div></form></dialog>
 <dialog id="d-pgn"><form method="dialog"><h2>Coller une partie</h2><label class="champ">La partie, au format PGN<textarea id="pgn" rows="6" spellcheck="false"></textarea></label><fieldset><legend>Tu jouais</legend><div class="options"><label><input type="radio" name="pgn-camp" value="w" checked><span>Les Blancs</span></label><label><input type="radio" name="pgn-camp" value="b"><span>Les Noirs</span></label></div></fieldset><div class="bas"><button value="non">Retour</button><button class="principal" value="ok">Ajouter</button></div></form></dialog>
 
 <script src="vendor/chess.js"></script>
