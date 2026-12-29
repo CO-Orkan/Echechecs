@@ -38,10 +38,10 @@ const lichess = {
   oublier() { this.jeton = this.compte = null; stock.effacer('jeton'); stock.effacer('compte'); this.ecoute?.abort(); },
   async deconnecter() { try { await this.appel('/api/token', {method: 'DELETE'}); } catch {} this.oublier(); },
   async actualiser() {
-    const c = await (await this.appel('/api/account')).json(), r = c.perfs?.rapid || {};
+    const c = await (await this.appel('/api/account')).json(), r = c.perfs?.rapid || {}, z = c.perfs?.blitz;
     let courbe = [];
     try { const h = await (await this.appel(`/api/user/${c.id}/rating-history`)).json(); courbe = (h.find(x => x.name === 'Rapid')?.points || []).map(p => p[3]); } catch {}
-    this.compte = {id: c.id, nom: c.username, elo: r.rating ?? 1500, incertain: r.prov ?? !r.games, parties: r.games || 0, courbe: courbe.slice(-40), record: Math.max(r.rating || 0, ...courbe)};
+    this.compte = {id: c.id, nom: c.username, elo: r.rating ?? 1500, incertain: r.prov ?? !r.games, parties: r.games || 0, blitz: z?.games ? {elo: z.rating, incertain: !!z.prov} : null, courbe: courbe.slice(-40), record: Math.max(r.rating || 0, ...courbe)};
     stock.ecrire('compte', this.compte);
   },
   /* Lit un flux Lichess : un objet JSON par ligne, des lignes vides pour garder la connexion. */

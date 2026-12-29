@@ -11,7 +11,7 @@ const stock = {
 };
 
 /* Journal de connexion, gardé sur l'appareil : aide à comprendre une panne. Ne jamais y écrire de jeton ni de code. */
-const VERSION = '10';
+const VERSION = '11';
 function noter(t) { stock.ecrire('journal', [...stock.lire('journal', []), new Date().toLocaleTimeString('fr') + ' ' + t].slice(-60)); }
 addEventListener('error', e => noter('Erreur : ' + e.message));
 addEventListener('unhandledrejection', e => noter('Erreur : ' + (e.reason?.message || e.reason)));
@@ -32,6 +32,8 @@ const sauverExos = () => stock.ecrire('exos', exos);
 /* Notation française : Roi, Dame, Tour, Fou, Cavalier. */
 const fr = san => san.replace(/[KQRBN]/g, c => ({K: 'R', Q: 'D', R: 'T', B: 'F', N: 'C'}[c])).replace('#', ' mat');
 const autre = c => c === 'w' ? 'b' : 'w';
+/* Le classement concerné, calculé comme Lichess : en dessous de 8 minutes estimées, c'est du blitz. */
+const estBlitz = (limite, inc) => limite + 40 * inc < 480;
 const uci = m => m.from + m.to + (m.promotion || '');
 const jouerUci = (jeu, u) => jeu.move({from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4]});
 const numero = (i, debut = 0) => Math.ceil((i + debut) / 2) + ((i + debut) % 2 ? '. ' : '… ');

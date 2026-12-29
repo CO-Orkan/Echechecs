@@ -5,7 +5,7 @@
 Jouer aux échecs et comprendre ses parties, en français, gratuitement et sans publicité. Sur PC et sur Android.
 
 - **Jouer en ligne** contre de vrais joueurs, avec un compte [Lichess](https://lichess.org) gratuit.
-- **Jouer contre l'ordinateur**, à cinq niveaux, même sans Internet.
+- **Jouer contre l'ordinateur**, à cinq niveaux, avec ou sans pendule, même sans Internet.
 - **Revoir ses parties** : les siennes, celles de Chess.com (avec le pseudo) ou n'importe quel PGN.
 - **Comprendre** : un bilan expliqué avec des phrases, et des exercices tirés de ses propres erreurs.
 - **Un problème par jour**, fourni par Lichess, et une page de progrès calculée sur l'appareil.

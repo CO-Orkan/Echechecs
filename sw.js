@@ -1,6 +1,6 @@
 /* Hors ligne : tout est gardé sur l'appareil. En ligne, la version la plus récente est prise d'abord,
    sauf pour le moteur et les polices (lourds, et dont le nom change avec la version). */
-const CACHE = 'gambit-10';
+const CACHE = 'gambit-11';
 const FICHIERS = ['./', 'style.css', 'themes.css', 'manifest.webmanifest', 'LICENCES.txt', 'vendor/chess.js',
   ...['theme', 'base', 'plateau', 'moteur', 'explications', 'ouvertures', 'relecture', 'lichess', 'amis', 'emotes', 'partie', 'probleme', 'progres', 'app'].map(f => `js/${f}.js`),
   ...['K', 'Q', 'R', 'B', 'N', 'P'].flatMap(p => ['', 'unlock/', 'contemporain/'].flatMap(t => [`pieces/${t}w${p}.svg`, `pieces/${t}b${p}.svg`])),

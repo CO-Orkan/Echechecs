@@ -12,8 +12,9 @@ function calculerProgres() {
   const s = partiesSemaine(), v = s.filter(p => resultat(p) > 0).length, trouves = problemes.length;
   if (s.length) ajout('Cette semaine', pluriel(v || s.length, v ? 'victoire' : 'partie'), v ? `Sur ${pluriel(s.length, 'partie jouée', 'parties jouées')}.` : 'Chaque partie jouée fait progresser.');
   /* Le classement : on compare au plus ancien des 30 derniers jours. */
-  for (const [source, nom] of [['Lichess', 'En ligne'], ['Ordinateur', "Contre l'ordinateur"]]) {
-    const l = parties.filter(p => p.source === source && p.elo && p.date >= mois); if (l.length < 2) continue;
+  const blitz = p => !!p.suite?.adv && estBlitz(p.suite.limite, p.suite.inc);
+  for (const [source, nom, court] of [['Lichess', 'En ligne, en Rapide', false], ['Lichess', 'En ligne, en Blitz', true], ['Ordinateur', "Contre l'ordinateur", false]]) {
+    const l = parties.filter(p => p.source === source && blitz(p) === court && p.elo && p.date >= mois); if (l.length < 2) continue;
     const d = l[0].elo[1] - l.at(-1).elo[0]; ajout(nom, d > 0 ? `+${d} points` : String(l[0].elo[1]), d > 0 ? 'En un mois. Continue comme ça !' : 'Un classement monte et descend : ce qui compte, c\'est de comprendre ses parties.', {elo: 1});
   }
   const a = parties.filter(p => p.precision?.moi != null), moy = l => Math.round(l.reduce((t, p) => t + p.precision.moi, 0) / l.length);

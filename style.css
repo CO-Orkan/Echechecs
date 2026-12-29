@@ -214,3 +214,8 @@ html[data-contraste] :is(button,.options span){border-width:2px}html[data-contra
 @media(max-width:480px){html:is([data-texte=grand],[data-texte=tresgrand]) .marque span{display:none}html:is([data-texte=grand],[data-texte=tresgrand]) .actions button{padding-inline:.35rem;font-size:.88rem}html[data-texte=tresgrand] .bas:not(.fin),html:is([data-texte=grand],[data-texte=tresgrand]) .options{grid-auto-flow:row}html[data-texte=tresgrand] .actions button{font-size:.78rem;padding-inline:.2rem}}
 .bascule i{flex:none}
 @media(max-width:480px){.actions button{padding-inline:.4rem}}
+.options.cadences{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.cadences span{padding:.4rem .6rem}#n-cadence{min-height:2.6em}
+@media(max-width:480px){html[data-texte=tresgrand] .options.cadences{grid-template-columns:1fr 1fr}}
+/* Fenêtres hautes : les boutons restent visibles en bas. */
+:is(#d-ordi,#d-jouer){padding-bottom:0}:is(#d-ordi,#d-jouer) .bas{position:sticky;bottom:0;z-index:2;margin:0 -.3rem;padding:.7rem .3rem 1.1rem;background:var(--papier)}
+#d-ordi .colonne{gap:.4rem}#d-ordi .colonne span{min-height:46px;padding-block:.3rem}#d-ordi fieldset{margin-bottom:.8rem}

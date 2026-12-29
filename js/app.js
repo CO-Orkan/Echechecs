@@ -33,7 +33,7 @@ function accueil() {
   const c = lichess.compte, l = c ? c.courbe : [];
   $('mon-elo').hidden = !c && !reglages.niveau.n;
   $('elo-n').textContent = c ? c.elo + (c.incertain ? ' ?' : '') : Math.round(reglages.niveau.elo);
-  $('elo-t').textContent = c ? (!c.parties ? 'Classement de départ en Rapide' : c.incertain ? 'en Rapide, encore provisoire' : c.elo >= c.record ? 'en Rapide, ton record' : `en Rapide, record ${c.record}`) : "Niveau estimé contre l'ordinateur";
+  $('elo-t').textContent = c ? (!c.parties ? 'Classement de départ en Rapide' : c.incertain ? 'en Rapide, encore provisoire' : c.elo >= c.record ? 'en Rapide, ton record' : `en Rapide, record ${c.record}`) + (c.blitz ? `. En Blitz : ${c.blitz.elo}${c.blitz.incertain ? ' ?' : ''}` : '') : "Niveau estimé contre l'ordinateur";
   if (l.length > 1) { const a = Math.min(...l), z = Math.max(...l, a + 20), pt = l.map((v, i) => [6 + i * 208 / (l.length - 1), 52 - (v - a) / (z - a) * 44]);
     $('progression').innerHTML = `<path d="M${pt.map(p => p.join(' ')).join('L')}" fill="none" style="stroke:var(--actif)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${pt.at(-1)[0]}" cy="${pt.at(-1)[1]}" r="5" style="fill:var(--laiton)"/>`; } else $('progression').innerHTML = '';
   const jour = stock.lire('probleme', null); $('s-pb').textContent = jour?.jour === jourLocal() && problemes.some(x => x.id === jour.p.id) ? "Trouvé ! À demain pour le prochain" : 'Une position à résoudre';
@@ -48,10 +48,18 @@ function accueil() {
 $('b-ordi').onclick = async () => {
   const e = stock.lire('encours', null);
   if (e) { $('rp-texte').textContent = `Contre ${nomme(NIVEAUX[e.niv].nom)}, après ${Math.ceil(e.coups.length / 2)} coup${e.coups.length > 2 ? 's' : ''}.`;
-    const r = await demander('d-reprendre'); if (r === 'ok') return jouerOrdi(e.niv, e.moi, e.coups, e.aide); if (r !== 'neuve') return; }
-  if (await demander('d-ordi') === 'ok') { const c = choisi('camp'); jouerOrdi(choisi('niv'), c === 'x' ? 'wb'[Math.random() * 2 | 0] : c); }
+    const r = await demander('d-reprendre'); if (r === 'ok') return jouerOrdi(e.niv, e.moi, e.coups, e.aide, e.cadence); if (r !== 'neuve') return; }
+  if (await demander('d-ordi') === 'ok') { const c = choisi('camp'), [min, inc] = choisi('pendule').split('+').map(Number); jouerOrdi(choisi('niv'), c === 'x' ? 'wb'[Math.random() * 2 | 0] : c, [], false, min ? {limite: min * 60, inc} : null); }
 };
-document.querySelectorAll('input[name=qui]').forEach(i => i.onchange = () => { $('c-ami').hidden = choisi('qui') !== 'ami'; if (choisi('qui') === 'ami') $('ami').focus(); });
+document.querySelectorAll('input[name=qui]').forEach(i => i.onchange = () => { reglerCadences(); if (choisi('qui') === 'ami') $('ami').focus(); });
+/* Lichess réserve le blitz aux défis entre amis quand on joue depuis une autre application que la sienne. */
+function reglerCadences() {
+  const ami = choisi('qui') === 'ami'; $('c-ami').hidden = !ami; document.querySelectorAll('.c-court').forEach(l => l.hidden = !ami);
+  if (!ami && document.querySelector('.c-court :checked')) document.querySelector('input[name=temps][value="10+0"]').checked = true;
+  const [min, inc] = choisi('temps').split('+').map(Number);
+  $('n-cadence').textContent = !ami ? 'Pour des parties encore plus courtes, défie un ami : Lichess ne les permet pas contre un inconnu.' : estBlitz(min * 60, inc) ? 'Compte pour le classement Blitz.' : 'Compte pour le classement Rapide.';
+}
+document.querySelectorAll('input[name=temps]').forEach(i => i.onchange = reglerCadences);
 
 /* ---------- Jouer en ligne ---------- */
 async function connexion(apres) {
@@ -63,7 +71,7 @@ async function connexion(apres) {
 $('b-jouer').onclick = () => nouvellePartie();
 async function nouvellePartie(nom) {
   if (!lichess.jeton) return connexion();
-  document.querySelector(`input[name=qui][value=${nom ? 'ami' : 'hasard'}]`).checked = true; $('c-ami').hidden = !nom; if (nom) $('ami').value = nom;
+  document.querySelector(`input[name=qui][value=${nom ? 'ami' : 'hasard'}]`).checked = true; if (nom) $('ami').value = nom; reglerCadences();
   if (await demander('d-jouer') !== 'ok') return;
   const ami = choisi('qui') === 'ami' && $('ami').value.trim(), [min, inc] = choisi('temps').split('+').map(Number), classee = choisi('type') === 'classee';
   if (choisi('qui') === 'ami' && !ami) return informer('Il manque le pseudo', "Écris le pseudo Lichess de ton ami pour lui envoyer un défi.");
@@ -101,7 +109,7 @@ async function evenement(e) {
     if (qui && P?.finie && P.mode === 'ligne' && qui === P.advId && c.variant.key === 'standard') { P.revanche = c.id; return annoncerRevanche(); }
     if (qui && qui === revancheAvec && c.variant.key === 'standard') { try { await lichess.repondreDefi(c.id, true); } catch {} return; }
     if (c.challenger?.id === lichess.compte?.id || c.direction === 'out' || defis.has(c.id) || enLigne() || document.querySelector('dialog[open]')) return;
-    if (c.variant.key !== 'standard' || !c.timeControl.limit) return;
+    if (c.variant.key !== 'standard' || !c.timeControl.limit || c.compat?.board === false || c.timeControl.limit + 40 * (c.timeControl.increment || 0) < 180) return;
     defis.add(c.id); $('df-titre').textContent = `${c.challenger?.name || 'Un joueur'} te défie !`;
     $('df-texte').textContent = `${Math.round(c.timeControl.limit / 6) / 10} min par joueur${c.timeControl.increment ? ` + ${c.timeControl.increment} s par coup` : ''}, partie ${c.rated ? 'classée' : 'amicale'}.`; $('d-defi').dataset.id = c.id;
     const r = await demander('d-defi'); if (r === 'annule') return;
